@@ -28,10 +28,10 @@ const SYN: Record<FieldKey, string[]> = {
   batchNo: ['batch', 'batchno', 'batchnumber', 'batchnum'],
   expiry: ['expiry', 'exp', 'expirydate', 'expdate', 'expiration', 'expiryon'],
   mrp: ['mrp', 'maxretailprice', 'maxrp'],
-  purchaseRate: ['prate', 'purchaserate', 'purchaseprice', 'cost', 'costprice', 'lastpurchaserate', 'purrate', 'buyrate', 'costrate', 'lpr'],
-  issueRate: ['srate', 'salerate', 'sellingprice', 'rate', 'issuerate', 'saleprice', 'sprice', 'salesrate', 'sellrate', 'saleprice'],
+  purchaseRate: ['closingbalancerate', 'closingrate', 'prate', 'purchaserate', 'purchaseprice', 'cost', 'costprice', 'lastpurchaserate', 'purrate', 'buyrate', 'costrate', 'lpr'],
+  issueRate: ['srate', 'salerate', 'salesprice', 'sellingprice', 'rate', 'issuerate', 'saleprice', 'sprice', 'salesrate', 'sellrate', 'saleprice'],
   gstPercent: ['gst', 'gstpercent', 'gstrate', 'taxrate', 'tax', 'gstper', 'gstpct', 'igst'],
-  currentStock: ['closingstock', 'clstock', 'clqty', 'closingqty', 'stock', 'qty', 'quantity', 'currentstock', 'balance', 'onhand', 'clstk', 'closing', 'stockqty', 'balqty'],
+  currentStock: ['closingbalancequantity', 'closingbalanceqty', 'closingquantity', 'closingstock', 'clstock', 'clqty', 'closingqty', 'stock', 'qty', 'quantity', 'currentstock', 'balance', 'onhand', 'clstk', 'closing', 'stockqty', 'balqty'],
   lowStockThreshold: ['lowstock', 'reorderlevel', 'minstock', 'lowstockalert', 'minqty', 'reorderqty', 'minlevel'],
 }
 
@@ -56,13 +56,45 @@ export function detectHeaderRow(rows: Cell[][], scan = 15): number {
   return best
 }
 
+/**
+ * Tally (and some other tools) write a two-row header: "Closing Balance" over "Quantity | Rate | Value".
+ * Joins such a second row into the header ("Closing Balance Quantity", ...) and blanks it, so line numbers stay the same.
+ * Rows without a second header row are returned as they are.
+ */
+export function joinSubHeader(rows: Cell[][]): Cell[][] {
+  const h = detectHeaderRow(rows)
+  const head = rows[h] ?? [], sub = rows[h + 1] ?? []
+  const subCells = sub.map(text)
+  const filled = subCells.filter(Boolean)
+  if (filled.length < 2 || filled.some((c) => parseNumber(c) !== undefined && parseNumber(c) !== 'bad')) return rows
+  const isHeaderWord = (c: string) => Object.values(SYN).some((list) => list.some((syn) => score(norm(c), syn) >= 60))
+  const nameCol = autoMap(head).name
+  const blankUnderName = nameCol >= 0 && !text(sub[nameCol])
+  if (!filled.some(isHeaderWord) && !blankUnderName) return rows
+  // the second row must sit under a merged title: a blank title cell above at least one of its words
+  const width = Math.max(head.length, sub.length)
+  if (!subCells.some((c, i) => c && i > 0 && !text(head[i]))) return rows
+  const joined: Cell[] = []
+  let parent = ''
+  for (let i = 0; i < width; i++) {
+    const top = text(head[i])
+    if (top) parent = top
+    const own = subCells[i] ?? ''
+    joined.push(own ? `${top || parent} ${own}`.trim() : top)
+  }
+  const out = rows.slice()
+  out[h] = joined
+  out[h + 1] = []
+  return out
+}
+
 export function autoMap(headers: Cell[]): Mapping {
   const m = Object.fromEntries(FIELDS.map((f) => [f.key, -1])) as Mapping
   const cands: { field: FieldKey; col: number; s: number }[] = []
   headers.forEach((h, col) => {
     const n = norm(h)
     for (const f of FIELDS) {
-      const s = Math.max(0, ...SYN[f.key].map((syn) => score(n, syn)))
+      const s = Math.max(0, ...SYN[f.key].map((syn, i) => { const v = score(n, syn); return v === 100 ? v - i * 0.01 : v }))
       if (s >= 40) cands.push({ field: f.key, col, s })
     }
   })
@@ -79,17 +111,30 @@ export function autoMap(headers: Cell[]): Mapping {
 export function parseNumber(c: Cell): number | undefined | 'bad' {
   if (c === null || c === undefined) return undefined
   if (typeof c === 'number') return Number.isFinite(c) ? c : 'bad'
-  const t = String(c).trim().replace(/[₹,\s]/g, '').replace(/%$/, '')
+  const t = String(c).trim().replace(/[₹,\s]/g, '').replace(/%$/, '').replace(/\/[a-z.]+$/i, '')
   if (t === '' || t === '-') return undefined
   const neg = /^\(.*\)$/.test(t)
   const n = Number(neg ? t.slice(1, -1) : t)
   return Number.isFinite(n) ? (neg ? -n : n) : 'bad'
 }
 
+/** A quantity, optionally followed by its unit as Tally writes it: "20 Pcs", "(-)5 Nos", "1,250.5 Kgs". */
+export function parseQty(c: Cell): { n: number | undefined | 'bad'; unit?: Unit; unitText?: string } {
+  if (typeof c !== 'string') return { n: parseNumber(c) }
+  const m = /^\s*(\(-\)|-)?\s*([\d,]*\.?\d+)\s*([a-z][a-z. ]*)?\s*$/i.exec(c)
+  if (!m) return { n: parseNumber(c) }
+  const n = Number(m[2].replace(/,/g, '')) * (m[1] ? -1 : 1)
+  if (!Number.isFinite(n)) return { n: 'bad' }
+  const unitText = m[3]?.trim()
+  return { n, unit: unitText ? parseUnit(unitText) : undefined, unitText }
+}
+
 const UNIT_MAP: Record<string, Unit> = {
   pcs: 'PCS', pc: 'PCS', piece: 'PCS', pieces: 'PCS', unit: 'PCS', each: 'PCS', ea: 'PCS',
+  // counted containers (Marg, pharmacy): sold by the piece
+  btl: 'PCS', bottle: 'PCS', bottles: 'PCS', tube: 'PCS', jar: 'PCS', can: 'PCS', vial: 'PCS', inj: 'PCS', amp: 'PCS', sachet: 'PCS', sch: 'PCS',
   box: 'BOX', bx: 'BOX', carton: 'BOX', ctn: 'BOX', case: 'BOX',
-  strip: 'STRIP', strips: 'STRIP', tab: 'STRIP', tabs: 'STRIP', tablet: 'STRIP', cap: 'STRIP',
+  strip: 'STRIP', strips: 'STRIP', strp: 'STRIP', stp: 'STRIP', tab: 'STRIP', tabs: 'STRIP', tablet: 'STRIP', cap: 'STRIP',
   kg: 'KG', kgs: 'KG', kilo: 'KG', kilogram: 'KG',
   ltr: 'LTR', l: 'LTR', lt: 'LTR', litre: 'LTR', liter: 'LTR', ltrs: 'LTR',
   nos: 'NOS', no: 'NOS', number: 'NOS', numbers: 'NOS',
@@ -230,7 +275,13 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     }
     const low = num('lowStockThreshold', 'lowStockAlert')
     if (low !== undefined && low >= 0) data.lowStockThreshold = low
-    let stock = num('currentStock', 'stock')
+    const q = parseQty(get(r, 'currentStock'))
+    if (q.n === 'bad') warnings.push({ key: 'warn.notNumber', params: { label: 'stock', value: text(get(r, 'currentStock')) } })
+    let stock = q.n === 'bad' ? undefined : q.n
+    // the unit that came with the quantity ("20 Pcs") is used when the file has no unit column
+    if (q.unitText && !(map.unit >= 0 && text(get(r, 'unit')))) {
+      if (q.unit) data.unit = q.unit; else warnings.push({ key: 'warn.unit', params: { value: q.unitText } })
+    }
     if (stock !== undefined && stock < 0) { warnings.push({ key: 'warn.stockNegative', params: { value: stock } }); stock = 0 }
     if (stock !== undefined) stock = roundQty(stock)
 

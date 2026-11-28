@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { errorText } from '@/lib/errors'
 import { msgText } from '@/lib/itemForm'
 import { Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
-import { autoMap, buildPreview, detectHeaderRow, FIELDS, SAMPLE_CSV, type FieldKey, type ImportOptions, type Msg, type ItemData, type Mapping, type PreviewRow, type Sheet } from '@/lib/importer'
+import { autoMap, buildPreview, detectHeaderRow, FIELDS, joinSubHeader, SAMPLE_CSV, type FieldKey, type ImportOptions, type Msg, type ItemData, type Mapping, type PreviewRow, type Sheet } from '@/lib/importer'
 import { colLetter, readWorkbook } from '@/lib/importerIO'
 import { download } from '@/lib/download'
 import { formatAmount, formatQty } from '@/lib/format'
@@ -59,7 +59,8 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
   const load = async (file: File) => {
     setError(''); setBusy(true)
     try {
-      const list = await readWorkbook(file)
+      // Tally writes "Closing Balance" over "Quantity | Rate | Value": join it into one header row
+      const list = (await readWorkbook(file)).map((sh) => ({ ...sh, rows: joinSubHeader(sh.rows) }))
       setSheets(list); setFileName(file.name); useSheet(list, 0); setStep('map')
     } catch (e) { setError(errorText(t, e, t('readFailed'))) }
     finally { setBusy(false) }
