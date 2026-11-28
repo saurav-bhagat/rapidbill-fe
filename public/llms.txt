@@ -15,7 +15,7 @@ Languages: English and Hindi (bills can be printed in either)
 - Mobile app and web app, one account. Several businesses can be managed under one account.
 - Import customers, suppliers and items from Excel or CSV. Export and backup any time.
 
-## Pricing (Indian rupees, taxes included, Early Bird prices)
+## Pricing (Indian rupees, before 18% GST, Early Bird prices)
 
 - Mobile app: Rs 799 per year, or Rs 1,799 for 3 years
 - Desktop (web app on a computer): Rs 999 per year, or Rs 2,299 for 3 years
@@ -43,7 +43,7 @@ RapidBill is a GST billing software made for small shops. It makes tax invoices 
 Yes. Every new account gets 15 days free with everything unlocked, and no card is needed. After the trial you can choose a plan. If you do not, you can still open your account to see, print and download all your bills and data.
 
 ### How much does RapidBill cost?
-Plans start at ₹799 a year for the mobile app. The Desktop plan (web app on a computer) is ₹999 a year, and Desktop + Mobile is ₹1,599 a year. A 3-year plan costs ₹1,799 (Mobile), ₹2,299 (Desktop) or ₹3,399 (Desktop + Mobile), which brings the yearly cost down further. These are Early Bird prices and include taxes. There is no per-bill charge: bills, items and customers are unlimited.
+Plans start at ₹799 a year for the mobile app. The Desktop plan (web app on a computer) is ₹999 a year, and Desktop + Mobile is ₹1,599 a year. A 3-year plan costs ₹1,799 (Mobile), ₹2,299 (Desktop) or ₹3,399 (Desktop + Mobile), which brings the yearly cost down further. These are Early Bird prices, and 18% GST is added when you pay (a GST invoice is given, so a registered shop can claim it back). There is no per-bill charge: bills, items and customers are unlimited.
 
 ### Does RapidBill work without internet?
 Yes. RapidBill is offline-first. You can keep making bills, adding items and taking payments when the network is gone. Everything is saved on your device and syncs to the cloud on its own when the internet is back.

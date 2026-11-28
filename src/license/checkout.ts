@@ -6,22 +6,30 @@ export interface PlanView {
   platform: 'MOBILE' | 'DESKTOP' | 'BOTH'
   recommended?: boolean
   years: number
+  /** Before GST. */
   price: number
+  /** GST on `price`, and what is charged (`price + gst`). */
+  gst: number
+  total: number
   listPrice: number | null
   discountPercent: number
   perYear: number
   perMonth: number
   savesVsYearly: number
   highlight: 'BEST_VALUE' | null
-  /** What the person's referral credits would pay of this plan, and what is left to pay in cash (paise). Only for an owner. */
+  /** What the person's referral credits would pay of this plan (taken off before GST), and what is left to pay in cash, GST included (paise). Only for an owner. */
   creditApplied?: number
   payNow?: number
+  /** The GST inside `payNow`. */
+  payNowGst?: number
 }
 export interface FeatureRow { key: string; trial: boolean | string; plans: Record<string, boolean | string> }
 export interface PlansView {
   trialDays: number
   currency: 'INR'
   taxInclusive: boolean
+  /** GST added on top of every price (0 while the seller has no GSTIN: nothing is added). */
+  gstPercent: number
   earlyBird: { active: boolean; label: string; endsOn: string | null }
   paymentsEnabled: boolean
   support: { phone: string; phoneDisplay: string }
@@ -32,10 +40,10 @@ export interface PlansView {
   /** TEMPORARY: this account sees and pays the test price (live payment test; remove with the backend's TEST_PRICING). */
   testPricing?: { price: number }
 }
-export interface PaymentRow { id: string; businessId: string; planId: string; amount: number; creditApplied?: number; planPrice?: number; listPrice: number; paidAt: string; licenseFrom: string; licenseTo: string; reference: string; kind: 'PURCHASE' | 'UPGRADE'; hasInvoice: boolean; invoiceNumber: string | null }
-export interface UpgradeQuote { paymentId: string; fromPlanId: string; toPlanId: string; remainingDays: number; credit: number; price: number; amount: number; endsAt: string }
+export interface PaymentRow { id: string; businessId: string; planId: string; amount: number; /** The GST inside `amount`. */ gst?: number; creditApplied?: number; planPrice?: number; listPrice: number; paidAt: string; licenseFrom: string; licenseTo: string; reference: string; kind: 'PURCHASE' | 'UPGRADE'; hasInvoice: boolean; invoiceNumber: string | null }
+export interface UpgradeQuote { paymentId: string; fromPlanId: string; toPlanId: string; remainingDays: number; credit: number; price: number; /** The difference before GST; `total` is what is charged. */ amount: number; gst: number; total: number; endsAt: string }
 
-export interface Order { orderId: string; provider: 'razorpay' | 'test' | 'credits'; /** Credits paid everything: the plan is already added and there is nothing to pay. */ free?: boolean; creditApplied?: number; keyId?: string; amount: number; currency: 'INR'; planId: string; testPayment?: { paymentId: string; signature: string } }
+export interface Order { orderId: string; provider: 'razorpay' | 'test' | 'credits'; /** Credits paid everything: the plan is already added and there is nothing to pay. */ free?: boolean; creditApplied?: number; keyId?: string; /** What is charged, GST included. */ amount: number; gst?: number; currency: 'INR'; planId: string; testPayment?: { paymentId: string; signature: string } }
 export interface PaidProof { orderId: string; paymentId: string; signature: string }
 
 interface RazorpayResponse { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }

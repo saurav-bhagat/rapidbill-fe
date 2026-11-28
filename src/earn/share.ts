@@ -3,8 +3,8 @@
 /** `https://wa.me/?text=...` opens WhatsApp with the message ready; the person picks who gets it. */
 export const whatsappShareUrl = (text: string): string => `https://wa.me/?text=${encodeURIComponent(text)}`
 
-/** What a friend's payment is worth to the referrer: `percent` of the plan fee without GST (prices include 18% GST). Only for the example; the server decides real rewards. */
-export const exampleReward = (pricePaise: number, percent: number, gstPercent = 18): number => Math.floor((pricePaise * percent) / (100 + gstPercent))
+/** What a friend's payment is worth to the referrer: `percent` of the plan fee without GST (prices are before GST, so the price is the fee). Only for the example; the server decides real rewards. */
+export const exampleReward = (pricePaise: number, percent: number): number => Math.floor((pricePaise * percent) / 100)
 
 /** Copy text. Uses the clipboard when the browser allows it, otherwise the old select-and-copy way. Returns whether it worked. */
 export async function copyText(text: string): Promise<boolean> {

@@ -48,7 +48,7 @@
     "title": "Early Bird Offer",
     "upTo": "Save up to {{percent}}%",
     "body": "Launch prices for early customers. Pay once, use for the whole period, on your phone and on the web.",
-    "taxes": "All prices include taxes."
+    "taxes": "Prices are before GST. {{percent}}% GST is added when you pay."
   },
   "current": {
     "title": "Your license",
@@ -71,7 +71,9 @@
     "platformBlockedOn": {
       "MOBILE": "computers",
       "DESKTOP": "the mobile app"
-    }
+    },
+    "invoice": "Download invoice",
+    "invoiceHint": "GST invoice for your latest payment ({{number}})"
   },
   "plan": {
     "name": {
@@ -97,7 +99,8 @@
     "bothDevices": "Desktop + Mobile",
     "businessesUpTo": "Up to {{n}} businesses on one plan",
     "renewWithCredits": "Renew with credits",
-    "buyWithCredits": "Pay {{amount}} now"
+    "buyWithCredits": "Pay {{amount}} now",
+    "plusGst": "+ {{percent}}% GST"
   },
   "highlights": {
     "title": "Why shops choose RapidBill",
@@ -175,7 +178,8 @@
     "upgrade": "Upgrade",
     "invoiceFailed": "Could not download the invoice. Please try again.",
     "business": "Bought in",
-    "credits": "+ {{amount}} credits"
+    "credits": "+ {{amount}} credits",
+    "inclGst": "incl. {{amount}} GST"
   },
   "pay": {
     "opening": "Opening secure payment…",
@@ -207,7 +211,8 @@
     "body": "Use the mobile app and computers with one plan. You pay only the difference for the {{days}} days left, and your end date stays {{date}}.",
     "maths": "New plan for the days left {{price}} minus credit for your current plan {{credit}}.",
     "pay": "Upgrade now – pay {{amount}}",
-    "success": "Upgraded. Your plan now covers the mobile app and computers."
+    "success": "Upgraded. Your plan now covers the mobile app and computers.",
+    "payGst": "Upgrade now – pay {{amount}} + {{percent}}% GST"
   },
   "platform": {
     "MOBILE": {

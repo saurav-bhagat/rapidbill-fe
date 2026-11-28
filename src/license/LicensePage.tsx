@@ -63,7 +63,7 @@ function LicenseContent() {
       setPending(undefined)
       const end = useLicenseStore.getState().license?.endsAt
       // TEMPORARY test pricing: say plainly that this was the test payment
-      if (testPricing) toast.success(t('pay.testSuccess', { amount: formatINR(testPricing.price), date: end ? longDate(end) : '' }))
+      if (testPricing) toast.success(t('pay.testSuccess', { amount: formatINR(testPricing.price + Math.round((testPricing.price * (plans?.gstPercent ?? 0)) / 100)), date: end ? longDate(end) : '' }))
       else toast.success(asUpgrade ? t('upgrade.success') : t('pay.success', { date: end ? longDate(end) : '' }))
     } catch (e) {
       // The money may have moved even though we could not confirm it here: say so, and keep checking in the background.
@@ -76,7 +76,7 @@ function LicenseContent() {
         if (useLicenseStore.getState().license?.status === 'ACTIVE') { reloadHistory(); setPending(undefined); return }
       }
     }
-  }, [reloadHistory, reloadQuote, reload, asUpgrade, t, testPricing])
+  }, [reloadHistory, reloadQuote, reload, asUpgrade, t, testPricing, plans?.gstPercent])
 
   const buy = async (plan: PlanView) => {
     if (!user) return
@@ -138,9 +138,9 @@ function LicenseContent() {
           <p className="mt-1 text-sm">{t('pay.testPricingBody')}</p>
         </div>
       )}
-      <CurrentLicense plans={plans} />
+      <CurrentLicense plans={plans} latest={history?.data.find((h) => h.hasInvoice && h.invoiceNumber)} />
       <ReferBanner credits={creditsAvailable} />
-      {quote && <UpgradeCard quote={quote} busy={upgrading} disabled={!canPay || !!busy || upgrading} onUpgrade={() => void upgrade(quote)} />}
+      {quote && <UpgradeCard quote={quote} gstPercent={plans.gstPercent} busy={upgrading} disabled={!canPay || !!busy || upgrading} onUpgrade={() => void upgrade(quote)} />}
 
       {/* Early Bird banner */}
       {plans.earlyBird.active && (
@@ -151,7 +151,7 @@ function LicenseContent() {
             {maxOff > 0 && <span className="text-2xl font-medium">{t('offer.upTo', { percent: maxOff })}</span>}
           </div>
           <p className="mt-2 max-w-2xl text-ink-600">{t('offer.body')}</p>
-          {plans.taxInclusive && <p className="mt-1 text-sm text-ink-600">{t('offer.taxes')}</p>}
+          {plans.gstPercent > 0 && <p className="mt-1 text-sm text-ink-600">{t('offer.taxes', { percent: plans.gstPercent })}</p>}
         </div>
       )}
 
@@ -200,7 +200,7 @@ function LicenseContent() {
                 {history.data.map((h) => (
                   <tr key={h.id} className="h-9 border-b border-line last:border-b-0">
                     <td className="px-3">{longDate(h.paidAt)}</td><td className="px-3">{t(`planName.${h.planId}`, { defaultValue: h.planId })}{h.kind === 'UPGRADE' && <span className="ml-2 rounded bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary">{t('history.upgrade')}</span>}</td>
-                    <td className="px-3 text-right font-medium">{(h.creditApplied ?? 0) > 0 ? formatINR(h.amount) : rupees(h.amount)}{(h.creditApplied ?? 0) > 0 && <div className="text-xs font-normal text-ok">{t('history.credits', { amount: formatINR(h.creditApplied!) })}</div>}</td><td className="px-3 text-ink-600">{longDate(h.licenseFrom)} → {longDate(h.licenseTo)}</td>
+                    <td className="px-3 text-right font-medium">{h.amount % 100 === 0 ? rupees(h.amount) : formatINR(h.amount)}{(h.gst ?? 0) > 0 && <div className="text-xs font-normal text-ink-600">{t('history.inclGst', { amount: formatINR(h.gst!) })}</div>}{(h.creditApplied ?? 0) > 0 && <div className="text-xs font-normal text-ok">{t('history.credits', { amount: formatINR(h.creditApplied!) })}</div>}</td><td className="px-3 text-ink-600">{longDate(h.licenseFrom)} → {longDate(h.licenseTo)}</td>
                     <td className="px-3 font-mono text-sm text-ink-600">{h.reference}</td>
                     <td className="px-3 text-ink-600">{businesses.find((b) => b.id === h.businessId)?.name ?? '–'}</td>
                     <td className="px-3">{h.hasInvoice && h.invoiceNumber ? <InvoiceButton id={h.id} number={h.invoiceNumber} /> : <span className="text-ink-400">–</span>}</td>
@@ -228,7 +228,7 @@ function LicenseContent() {
 }
 
 
-function CurrentLicense({ plans }: { plans: PlansView }) {
+function CurrentLicense({ plans, latest }: { plans: PlansView; /** The newest payment with an invoice: its download sits here, where it is seen right after paying. */ latest?: PaymentRow }) {
   const { t } = useTranslation('license')
   const lic = useLicense()
   if (!lic) return null
@@ -253,6 +253,12 @@ function CurrentLicense({ plans }: { plans: PlansView }) {
             </dl>
           )}
           {lic.status === 'ACTIVE' && <p className="mt-3 text-sm text-ink-600">{t('current.extendNote')}</p>}
+          {latest?.invoiceNumber && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <InvoiceButton id={latest.id} number={latest.invoiceNumber} label={t('current.invoice')} testId="current-invoice" />
+              <span className="text-sm text-ink-600">{t('current.invoiceHint', { number: latest.invoiceNumber })}</span>
+            </div>
+          )}
           {lic.platformBlocked && (
             // this plan is for the phone app only: say plainly what it covers; the upgrade card below sells the rest
             <p role="note" className="mt-3 rounded border border-warn/40 bg-warn-soft px-3 py-2 text-sm text-warn">
@@ -296,20 +302,21 @@ function ReferBanner({ credits }: { credits: number }) {
   )
 }
 
-function InvoiceButton({ id, number }: { id: string; number: string }) {
+/** Saves the invoice PDF. Shows the number (in the history), or a label (the bigger button on the plan card). */
+function InvoiceButton({ id, number, label, testId }: { id: string; number: string; label?: string; testId?: string }) {
   const { t } = useTranslation('license')
   const [busy, setBusy] = useState(false)
   return (
-    <button type="button" disabled={busy} aria-label={`${t('history.download')} ${number}`}
+    <button type="button" disabled={busy} aria-label={`${t('history.download')} ${number}`} data-testid={testId}
       onClick={() => { setBusy(true); downloadInvoice(id, number).catch(() => toast.error(t('history.invoiceFailed'))).finally(() => setBusy(false)) }}
-      className="inline-flex h-7 items-center gap-1.5 rounded border border-line px-2 text-sm text-primary hover:bg-primary-soft disabled:opacity-50">
-      <Download size={14} /> <span className="font-mono">{number}</span>
+      className={`inline-flex items-center gap-1.5 rounded border text-primary disabled:opacity-50 ${label ? 'h-9 border-primary/40 bg-surface px-3 text-base font-medium hover:bg-primary-soft' : 'h-7 border-line px-2 text-sm hover:bg-primary-soft'}`}>
+      <Download size={label ? 16 : 14} /> {label ?? <span className="font-mono">{number}</span>}
     </button>
   )
 }
 
 /** The plan running covers only one kind of device: pay the difference for the days left and get the other one too. */
-function UpgradeCard({ quote, busy, disabled, onUpgrade }: { quote: UpgradeQuote; busy: boolean; disabled: boolean; onUpgrade: () => void }) {
+function UpgradeCard({ quote, gstPercent, busy, disabled, onUpgrade }: { quote: UpgradeQuote; gstPercent: number; busy: boolean; disabled: boolean; onUpgrade: () => void }) {
   const { t } = useTranslation('license')
   return (
     <section aria-label={t('upgrade.title')} className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/30 bg-surface p-5 shadow-sm">
@@ -319,7 +326,7 @@ function UpgradeCard({ quote, busy, disabled, onUpgrade }: { quote: UpgradeQuote
         <p className="text-ink-600">{t('upgrade.body', { days: quote.remainingDays, date: longDate(quote.endsAt) })}</p>
         <p className="mt-1 text-sm text-ink-600">{t('upgrade.maths', { price: rupees(quote.price), credit: rupees(quote.credit) })}</p>
       </div>
-      <Button variant="primary" className="h-9 text-base" disabled={disabled} onClick={onUpgrade}>{busy ? t('pay.opening') : t('upgrade.pay', { amount: rupees(quote.amount) })}</Button>
+      <Button variant="primary" className="h-9 text-base" disabled={disabled} onClick={onUpgrade}>{busy ? t('pay.opening') : (quote.gst > 0 ? t('upgrade.payGst', { amount: rupees(quote.amount), percent: gstPercent }) : t('upgrade.pay', { amount: rupees(quote.amount) }))}</Button>
     </section>
   )
 }
@@ -345,7 +352,10 @@ function PlanCard({ plan, plans, credits, active, busy, disabled, onBuy }: { pla
   const best = plan.highlight === 'BEST_VALUE'
   const name = t(`plan.name.${plan.id}`)
   const credit = credits ? plan.creditApplied ?? 0 : 0
-  const payNow = credits ? plan.payNow ?? plan.price : plan.price
+  const gstOn = plans.gstPercent > 0
+  // what is left to pay before GST (the screen shows prices before GST; GST is mentioned, not worked out)
+  const payNow = plan.price - credit
+  const withGstNote = (paise: number) => `${paise % 100 === 0 ? rupees(paise) : formatINR(paise)}${gstOn ? ` ${t('plan.plusGst', { percent: plans.gstPercent })}` : ''}`
   return (
     <article className={`relative flex min-w-0 flex-col rounded-xl border bg-surface p-6 shadow-card ${best ? 'border-primary ring-1 ring-primary/20' : 'border-line'}`}>
       {best && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-0.5 text-sm font-medium text-white">{t('plan.bestValue')}</span>}
@@ -359,13 +369,14 @@ function PlanCard({ plan, plans, credits, active, busy, disabled, onBuy }: { pla
 
       <div className="mt-5 flex flex-wrap items-baseline gap-x-3">
         <span className="text-4xl font-normal tracking-tight text-heading">{rupees(plan.price)}</span>
+        {gstOn && <span className="text-base font-medium text-ink-600" data-testid={`gst-${plan.id}`}>{t('plan.plusGst', { percent: plans.gstPercent })}</span>}
         {plan.listPrice && <span className="text-lg text-ink-400 line-through" aria-label={`${t('plan.was')} ${rupees(plan.listPrice)}`}>{rupees(plan.listPrice)}</span>}
       </div>
       <p className="mt-1 text-sm text-ink-600">{plan.years > 1 ? `${t('plan.perYear', { price: rupees(plan.perYear) })} · ` : ''}{t('plan.perMonth', { price: rupees(plan.perMonth) })}</p>
       {credit > 0 && (
         <div className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-sm">
           <div className="flex justify-between text-ink-600"><span>{t('credits.discount')}</span><span className="font-medium text-ok">− {formatINR(credit)}</span></div>
-          <div className="mt-0.5 flex justify-between font-medium"><span>{t('credits.payNow')}</span><span>{formatINR(payNow)}</span></div>
+          <div className="mt-0.5 flex justify-between font-medium"><span>{t('credits.payNow')}</span><span>{withGstNote(payNow)}</span></div>
         </div>
       )}
       {plan.savesVsYearly > 0 && <p className="mt-2 text-sm font-medium text-ok">{t('plan.saves', { amount: rupees(plan.savesVsYearly), years: plan.years })}</p>}
@@ -379,8 +390,7 @@ function PlanCard({ plan, plans, credits, active, busy, disabled, onBuy }: { pla
       <Button variant={best ? 'primary' : 'secondary'} className="mt-6 h-auto min-h-9 w-full justify-center whitespace-normal py-2 text-base" disabled={disabled} onClick={onBuy}>
         {busy ? t('pay.opening') : credit > 0 && payNow === 0 ? t('plan.renewWithCredits') : active ? t('plan.extend', { plan: name }) : t('plan.buy', { plan: name })}
       </Button>
-      {!busy && !disabled && payNow > 0 && <p className="mt-2 text-center text-xs text-ink-400">{t('plan.pay', { amount: credit > 0 ? formatINR(payNow) : rupees(plan.price) })}</p>}
-      {plans.taxInclusive && <p className="mt-1 text-center text-xs text-ink-400">{t('offer.taxes')}</p>}
+      {!busy && !disabled && payNow > 0 && <p className="mt-2 text-center text-xs text-ink-400">{t('plan.pay', { amount: withGstNote(payNow) })}</p>}
     </article>
   )
 }

@@ -17,10 +17,10 @@ describe('sharing', () => {
 })
 
 describe('example reward', () => {
-  it('is 10% of the plan fee without GST, rounded down, like the server', () => {
-    expect(exampleReward(159900, 10)).toBe(13550)
-    expect(exampleReward(339900, 10)).toBe(28805)
-    expect(exampleReward(79900, 10)).toBe(6771)
+  it('is 10% of the plan price (before GST, so the fee), rounded down, like the server', () => {
+    expect(exampleReward(159900, 10)).toBe(15990)
+    expect(exampleReward(339900, 10)).toBe(33990)
+    expect(exampleReward(79900, 10)).toBe(7990)
     expect(exampleReward(0, 10)).toBe(0)
   })
 })

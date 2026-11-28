@@ -23,7 +23,7 @@ describe('add business: what is sent', () => {
 })
 
 const plan = (platform: PlanView['platform'], years: number, price: number, savesVsYearly = 0): PlanView =>
-  ({ id: `${platform}_Y${years}`, platform, years, price, listPrice: null, discountPercent: 0, perYear: 0, perMonth: 0, savesVsYearly, highlight: platform === 'BOTH' ? 'BEST_VALUE' : null })
+  ({ id: `${platform}_Y${years}`, platform, years, price, gst: Math.round(price * 0.18), total: price + Math.round(price * 0.18), listPrice: null, discountPercent: 0, perYear: 0, perMonth: 0, savesVsYearly, highlight: platform === 'BOTH' ? 'BEST_VALUE' : null })
 const all = [plan('BOTH', 3, 339_900, 138_800), plan('MOBILE', 1, 79_900), plan('DESKTOP', 3, 229_900, 69_800), plan('BOTH', 1, 159_900), plan('MOBILE', 3, 179_900, 60_000), plan('DESKTOP', 1, 99_900)]
 
 describe('the pricing page cards', () => {

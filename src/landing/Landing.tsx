@@ -272,7 +272,7 @@ function Pricing() {
                   <span className="font-medium">3 years: {money(p.y3.price)}</span>
                   <span className="text-ink-600"> · about {money(Math.round(p.y3.price / 3))} a year · {off(p.y3)}% off</span>
                 </div>
-                <div className="mt-2 text-sm text-ink-600">Taxes included</div>
+                <div className="mt-2 text-sm text-ink-600">+ 18% GST. GST invoice included.</div>
                 <p className="mt-3 text-[15px] text-ink-600">{p.where}</p>
                 <ul className="my-6 space-y-2.5">{inc.map((x) => <li key={x} className="flex items-center gap-3 text-[15px]"><Check size={17} className="shrink-0 text-ok" strokeWidth={3} />{x}</li>)}</ul>
                 <button onClick={start} className={`h-12 w-full rounded-xl text-base font-medium transition ${pop ? 'bg-primary text-white hover:bg-primary-hover' : 'border border-primary text-primary hover:bg-primary-soft'}`}>Start 15-day free trial</button>
