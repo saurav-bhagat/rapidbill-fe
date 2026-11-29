@@ -13,7 +13,7 @@
   "importBtn_one": "Import {{count}} item",
   "importBtn_other": "Import {{count}} items",
   "dropHere": "Drop a .csv, .xlsx or .xls file here",
-  "dropHint": "Marg, Vyapar or your own sheet. Columns are matched by name, you can fix them next.",
+  "dropHint": "Marg, TallyPrime, Vyapar or your own sheet. Columns are matched by name; check them next.",
   "reading": "Reading…",
   "chooseFile": "Choose file",
   "readFailed": "Could not read the file",

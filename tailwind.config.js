@@ -3,6 +3,8 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Blue text needs more contrast on pale-blue surfaces than the button fill.
+      textColor: { primary: { DEFAULT: 'rgb(var(--primary-hover) / <alpha-value>)' } },
       colors: {
         paper: 'rgb(var(--paper) / <alpha-value>)',
         surface: 'rgb(var(--surface) / <alpha-value>)',

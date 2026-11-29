@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { rememberSetup } from '@/onboarding/activation'
+import { useAuth } from '@/auth/session'
+import { WORKSPACE_ID } from '@/services'
 import { useReportUnsaved } from '@/businesses/unsaved'
 import { BillingAs } from '@/businesses/BillingAs'
 import { useTranslation, Trans } from 'react-i18next'
@@ -39,6 +42,9 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   const { t } = useTranslation('billing')
   const navigate = useNavigate()
   const [sp, setSp] = useSearchParams()
+  const setup = sp.get('setup') === '1' && !editId
+  const businessId = useAuth((s) => s.workspace?.id) ?? WORKSPACE_ID
+  const [setupDone, setSetupDone] = useState(false)
   const fromId = editId ? undefined : sp.get('from') ?? undefined
   const sourceId = editId ?? fromId
   const { data: source, loading: sourceLoading } = useAsync(() => (sourceId ? services.vouchers.get(sourceId) : Promise.resolve(undefined)), [sourceId])
@@ -254,6 +260,8 @@ export function StockIssueNew({ editId }: { editId?: string }) {
         ...(payment === 'CREDIT' && paid > 0 && { paidAmount: paid, paidMode }),
       }
       const v = editId ? await services.billing.update(editId, payload) : await services.billing.save(payload)
+      rememberSetup(businessId, 'complete')
+      setSetupDone(true)
       reloadItems(); reloadParties()
       if (editId) {
         leaving.current = true
@@ -313,6 +321,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
           {editId && source.date.slice(0, 7) < todayISO().slice(0, 7) && <div className="mt-1 font-medium">{t('banner.earlierMonth')}</div>}
         </div>
       )}
+      {setup && <div className="summary-strip flex flex-wrap items-start justify-between gap-3" role="status"><div><p className="font-medium text-heading">{t(setupDone ? 'bill.savedTitle' : 'bill.title', { ns: 'onboarding' })}</p><p className="mt-1 text-sm">{t(setupDone ? 'bill.savedBody' : 'bill.body', { ns: 'onboarding' })}</p></div><button type="button" onClick={() => navigate(setupDone ? '/' : '/get-started')} className="text-sm font-medium text-primary hover:underline">{t(setupDone ? 'bill.dashboard' : 'bill.help', { ns: 'onboarding' })}</button></div>}
       <BillingAs />
       {/* ---- header */}
       <section className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2">

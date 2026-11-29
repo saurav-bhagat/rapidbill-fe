@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, Plus, Upload } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { CheckCircle2, Download, Plus, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLicense } from '@/license/store'
 import { useSync } from '@/offline/state'
@@ -40,6 +41,9 @@ const SORTERS: Record<string, (a: Item, b: Item) => number> = {
 
 export function Inventory() {
   const { t } = useTranslation('inventory')
+  const navigate = useNavigate()
+  const ts = useTranslation('onboarding').t
+  const [importResult, setImportResult] = useState<{ created: number; updated: number }>()
   const tCommon = useTranslation('common').t
   const canWrite = useLicense()?.canWrite ?? true
   const waiting = useSync((x) => x.pendingIds)
@@ -86,7 +90,7 @@ export function Inventory() {
   useHotkey('n', openNew)
   useHotkey('e', () => openEdit(selected))
   useHotkey('a', () => selected && setPanel('adjust'))
-  useHotkey('i', () => setPanel('import'))
+  useHotkey('i', () => { if (loaded && canWrite) setPanel('import') })
 
   const columns: VColumn<Item>[] = [
     { key: 'code', header: t('col.code'), width: '96px', sortable: true, cell: (i) => <span className="font-mono text-ink-600">{i.code}</span> },
@@ -126,13 +130,14 @@ export function Inventory() {
           <option value="all">{t('page.filterAll')}</option><option value="low">{t('page.filterLow')}</option><option value="out">{t('page.filterOut')}</option>
         </Select>
         <div className="ml-auto flex max-w-full flex-wrap gap-2">
-          <Button icon={<Upload size={14} />} hotkey="i" disabled={!canWrite} onClick={() => setPanel('import')}>{t('page.import')}</Button>
+          <Button icon={<Upload size={14} />} hotkey="i" disabled={!canWrite || !loaded} onClick={() => setPanel('import')}>{t('page.import')}</Button>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('xlsx')}>.xlsx</Button>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('csv')}>.csv</Button>
           <Button variant="primary" icon={<Plus size={14} />} hotkey="n" disabled={!canWrite} onClick={openNew}>{t('page.newItem')}</Button>
         </div>
       </div>
 
+      {importResult && <div role="status" className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-line bg-ok-soft p-3 text-ok"><CheckCircle2 size={20} /><div className="min-w-0 flex-1"><p className="font-medium">{ts('success.title')}</p><p className="text-sm">{ts('success.body', importResult)}</p></div><Button disabled={!canWrite} onClick={() => navigate('/issue/new')}>{ts('welcome.bill')}</Button><button onClick={() => setImportResult(undefined)} aria-label={tCommon('actions.close')} className="rounded p-2 hover:bg-surface"><X size={16} /></button></div>}
       <p className="summary-strip">
         {rows.length === items.length ? t('page.countAll', { n: items.length }) : t('page.countSome', { shown: rows.length, total: items.length })}
         <span className="mx-2 text-line">|</span>{t('page.lowCount', { n: stats.low })}
@@ -155,7 +160,7 @@ export function Inventory() {
       />
       <p className="text-sm text-ink-400">{t('page.hints')}</p>
 
-      <ImportWizard open={panel === 'import'} items={items} onClose={() => setPanel(null)} onDone={() => { setPanel(null); refresh() }} />
+      <ImportWizard open={panel === 'import'} items={items} onClose={() => setPanel(null)} onDone={(r) => { setImportResult(r); setPanel(null); refresh() }} />
       <MovementsDrawer item={selected} open={panel === 'movements'} version={version} onClose={() => setPanel(null)} onEdit={() => openEdit(selected)} onAdjust={() => setPanel('adjust')} />
       <ItemFormDrawer
         open={panel === 'form'}

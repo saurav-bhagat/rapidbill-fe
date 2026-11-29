@@ -66,3 +66,9 @@ Before completing a frontend change:
 5. Review the diff for accidental logic changes and preserve print styles. Save representative screenshots and state any account/backend verification limits.
 
 Account pages also need a signed-in browser check against the configured API; demo mode does not cover the business switcher, account controls, reports, or license states. Check the account's actual data and status without changing records or purchasing a plan. In particular, report tabs and tables should scroll inside their cards, summary tiles should reflow, and license plans should stack until the content area can comfortably fit three cards. Preserve business avatar colors and visible trial, tax, and payment notices.
+
+## Optional setup and first-bill guidance
+
+`text-primary` uses the deeper matte blue (`primary-hover`, #40608D), while `bg-primary` keeps the approved #4F73A4 fill. This gives small blue labels adequate contrast on `primary-soft`; do not use the lighter button-fill color for text on pale blue.
+
+Use the same semantic tokens and shared controls for setup cards, import review and billing guidance. Keep one clear next action, optional details expandable, and errors in context. Explain migration limits and stock effects before an import; never imply a video imports data automatically. Home stays permanent, setup is dismissible per business, and saved bills end automatic guidance. Explicit Setup help uses neutral wording for returning users. See [the onboarding journey](docs/ONBOARDING.md) for visibility and data rules.

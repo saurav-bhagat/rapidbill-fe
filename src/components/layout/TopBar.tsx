@@ -20,7 +20,7 @@ export function TopBar() {
   return (
     <header className="no-print flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <h1 className="text-lg font-medium">{current ? t(current.titleKey) : pathname.startsWith('/license') ? t('title', { ns: 'license' }) : pathname.startsWith('/businesses') ? t('manage.title', { ns: 'business' }) : 'RapidBill'}</h1>
+        <h1 className="text-lg font-medium">{current ? t(current.titleKey) : pathname === '/get-started' ? t('helpLink', { ns: 'onboarding' }) : pathname.startsWith('/license') ? t('title', { ns: 'license' }) : pathname.startsWith('/businesses') ? t('manage.title', { ns: 'business' }) : 'RapidBill'}</h1>
         <BusinessChip />
       </div>
       <div className="flex flex-wrap items-center gap-2">

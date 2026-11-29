@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { GetStarted } from '@/onboarding/GetStarted'
+import { useActivation } from '@/onboarding/useActivation'
 import { useTranslation } from 'react-i18next'
 import { LoadFailed } from '@/components/ui/LoadFailed'
 import { Link, useNavigate } from 'react-router-dom'
@@ -84,6 +86,7 @@ export function Home() {
   // goods that came back this month: only known online (returns are kept on the server); offline the figures are as billed
   const { data: rets } = useAsync(() => (apiEnabled ? httpReturns.listRange(`${todayISO().slice(0, 7)}-01`, todayISO()).catch(() => undefined) : Promise.resolve(undefined)))
   const { data: vouchers } = q1
+  const activation = useActivation(vouchers?.length)
   const { data: items } = q2
   const { data: settings } = q3
   useHotkey('n', () => navigate('/issue/new'))
@@ -92,6 +95,8 @@ export function Home() {
   const failed = q1.error ?? q2.error ?? q3.error
   if (failed && (!d || !settings)) return <LoadFailed error={failed} onRetry={() => { q1.reload(); q2.reload(); q3.reload() }} />
   if (!d || !settings) return <div className="text-ink-400">{tc('status.loading')}</div>
+
+  if (activation.state === 'new') return <GetStarted items={items!} settings={settings} refresh={q2.reload} onDismiss={activation.dismiss} />
 
   const gstOn = settings.gstEnabled !== false
   const max = Math.max(1, ...d.series.map((p) => p.amount))
@@ -109,9 +114,9 @@ export function Home() {
           <p className="text-2xl font-medium tracking-tight">{settings.companyName || t('welcome')}</p>
           <p className="mt-0.5 text-base text-ink-600">{formatDate(todayISO())}</p>
         </div>
-        <Link to="/issue/new" tabIndex={-1}>
+        <div className="flex flex-wrap items-center gap-3"><Link to="/get-started" className="text-sm text-primary hover:underline">{t('helpLink', { ns: 'onboarding' })}</Link><Link to="/issue/new" tabIndex={-1}>
           <Button variant="primary" icon={<Plus size={18} />} hotkey="n" className="h-10 px-4">{t('newIssue')}</Button>
-        </Link>
+        </Link></div>
       </div>
 
       {(!settings.address.trim() || !settings.stateCode) && (

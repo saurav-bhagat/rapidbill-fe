@@ -5,6 +5,7 @@ import { EarnPage } from './earn/EarnPage'
 import { AppShell } from './components/layout/AppShell'
 import { LicensePage } from './license/LicensePage'
 import { Home } from './pages/Home'
+import { SetupPage } from './onboarding/GetStarted'
 import { Inventory } from './pages/Inventory'
 import { Issues } from './pages/Issues'
 import { Parties } from './pages/Parties'
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Home /> },
+      { path: '/get-started', element: <SetupPage /> },
       { path: '/issue/new', element: <StockIssueNew /> },
       { path: '/issue/:id/edit', element: <EditIssue /> },
       { path: '/issues', element: <Issues /> },

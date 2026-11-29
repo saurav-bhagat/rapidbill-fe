@@ -13,7 +13,7 @@
   "importBtn_one": "{{count}} आइटम इम्पोर्ट करें",
   "importBtn_other": "{{count}} आइटम इम्पोर्ट करें",
   "dropHere": "यहाँ .csv, .xlsx या .xls फ़ाइल डालें",
-  "dropHint": "Marg, Vyapar या आपकी अपनी शीट। कॉलम नाम से मिलाए जाते हैं, अगले स्टेप में ठीक कर सकते हैं।",
+  "dropHint": "Marg, TallyPrime, Vyapar या अपनी शीट। कॉलम का नाम से मिलान होगा; अगले चरण में जाँचें।",
   "reading": "पढ़ रहे हैं…",
   "chooseFile": "फ़ाइल चुनें",
   "readFailed": "फ़ाइल पढ़ी नहीं जा सकी",
