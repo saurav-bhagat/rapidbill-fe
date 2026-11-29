@@ -41,6 +41,17 @@ type T = Awaited<ReturnType<typeof setup>>
 const offline = (t: T) => { t.setSync({ online: false }); handler = () => t.net() }
 
 describe('making items and parties on this device', () => {
+  it('refuses overlong records before writing either the mirror or the outbox', async () => {
+    const t = await setup()
+    await expect(t.createItemLocally(t.m, t.owner, itemData('LONG', { name: 'x'.repeat(151) }))).rejects.toMatchObject({ key: 'textTooLong' })
+    await expect(t.createPartyLocally(t.m, t.owner, partyData('Valid', { address: 'x'.repeat(301) }))).rejects.toMatchObject({ key: 'textTooLong' })
+    expect(await t.m.all('items')).toHaveLength(0)
+    expect(await t.m.all('parties')).toHaveLength(0)
+    expect(await t.listOutbox(t.m)).toHaveLength(0)
+    const item = await t.createItemLocally(t.m, t.owner, itemData('OK'))
+    await expect(t.editWaitingRecord(t.m, 'item', item.id, { batchNo: 'x'.repeat(41) })).rejects.toMatchObject({ key: 'textTooLong' })
+    expect((await t.m.get<Item>('items', item.id))?.batchNo).toBe('')
+  })
   it('an item is saved here and queued together, with its code in capitals and its opening stock', async () => {
     const t = await setup()
     const it = await t.createItemLocally(t.m, t.owner, itemData('abc-1', { currentStock: 12.3456789 }))

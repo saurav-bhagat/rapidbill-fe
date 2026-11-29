@@ -75,7 +75,8 @@
       "altMany": "You can add up to {{n}} other units",
       "altPick": "Choose a unit",
       "altSame": "{{unit}} is already used for this item",
-      "altPer": "Enter how many {{unit}} make one of the item's own unit"
+      "altPer": "Enter how many {{unit}} make one of the item's own unit",
+      "tooLong": "Use at most {{max}} characters."
     },
     "warn": {
       "aboveMrp": "Issue rate is higher than MRP.",

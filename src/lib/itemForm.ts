@@ -1,3 +1,4 @@
+import { ITEM_TEXT_LIMITS, textLimitErrors } from './inputLimits'
 import type { TFunction } from 'i18next'
 import { parseRupees, toRupees } from './money'
 import { roundQty } from './qty'
@@ -45,6 +46,7 @@ export interface ItemValidation { errors: ItemErrors; warnings: Msg[]; value?: I
 export function validateItemDraft(d: ItemDraft, takenCodes: string[]): ItemValidation {
   const errors: ItemErrors = {}
   const warnings: Msg[] = []
+  for (const [key, max] of Object.entries(textLimitErrors({ ...d, code: d.code.trim().toUpperCase() }, ITEM_TEXT_LIMITS))) errors[key as keyof typeof ITEM_TEXT_LIMITS] = { key: 'form.err.tooLong', params: { max } }
   const name = d.name.trim()
   const code = d.code.trim().toUpperCase()
 

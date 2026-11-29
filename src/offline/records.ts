@@ -1,3 +1,4 @@
+import { assertTextLimits, ITEM_TEXT_LIMITS, PARTY_TEXT_LIMITS } from '@/lib/inputLimits'
 import { newId } from '@/lib/id'
 import { roundQty } from '@/lib/qty'
 import { AppError } from '@/services/errors'
@@ -18,7 +19,8 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 const lastSeq = async (m: Mirror) => (await listOutbox(m)).at(-1)?.seq ?? 0
 const meta = (owner: BillingOwner, now: string) => ({ workspaceId: owner.workspaceId, createdBy: owner.userId, createdAt: now, updatedAt: now })
 
-export function createItemLocally(m: Mirror, owner: BillingOwner, data: ItemData, id = newId()): Promise<Item> {
+export async function createItemLocally(m: Mirror, owner: BillingOwner, data: ItemData, id = newId()): Promise<Item> {
+  assertTextLimits({ ...data, code: data.code.trim().toUpperCase() }, ITEM_TEXT_LIMITS)
   return exclusive('rapidbill-local-write', async () => {
     const code = data.code.trim().toUpperCase()
     const clash = (await m.all<Item>('items')).find((i) => same(i.code, code))
@@ -33,7 +35,8 @@ export function createItemLocally(m: Mirror, owner: BillingOwner, data: ItemData
   })
 }
 
-export function createPartyLocally(m: Mirror, owner: BillingOwner, data: PartyData, id = newId()): Promise<Party> {
+export async function createPartyLocally(m: Mirror, owner: BillingOwner, data: PartyData, id = newId()): Promise<Party> {
+  assertTextLimits(data, PARTY_TEXT_LIMITS)
   return exclusive('rapidbill-local-write', async () => {
     const name = data.name.trim()
     if ((await m.all<Party>('parties')).some((p) => same(p.name, name))) throw new AppError('partyNameTaken', { name })
@@ -57,7 +60,8 @@ const billsUsing = (entries: OutboxEntry[], kind: 'item' | 'party', id: string):
  */
 export function editWaitingRecord(m: Mirror, kind: 'item', id: string, patch: Partial<ItemData>): Promise<Item | undefined>
 export function editWaitingRecord(m: Mirror, kind: 'party', id: string, patch: Partial<PartyData>): Promise<Party | undefined>
-export function editWaitingRecord(m: Mirror, kind: 'item' | 'party', id: string, patch: Partial<ItemData> | Partial<PartyData>): Promise<Item | Party | undefined> {
+export async function editWaitingRecord(m: Mirror, kind: 'item' | 'party', id: string, patch: Partial<ItemData> | Partial<PartyData>): Promise<Item | Party | undefined> {
+  assertTextLimits(kind === 'item' && 'code' in patch ? { ...patch, code: patch.code?.trim().toUpperCase() } : patch, kind === 'item' ? ITEM_TEXT_LIMITS : PARTY_TEXT_LIMITS)
   return exclusive(flushLock(m), () => exclusive('rapidbill-local-write', async () => {
     const e = await m.get<OutboxEntry>('outbox', id)
     if (!e || e.kind !== kind) return undefined

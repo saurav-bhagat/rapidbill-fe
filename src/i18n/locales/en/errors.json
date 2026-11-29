@@ -108,5 +108,8 @@
   "mailUnavailable": "Email is not available yet. Please contact support.",
   "referralCodeUnknown": "We could not find this referral code. Check it, or leave it empty.",
   "creditsNotOnUpgrade": "Credits can be used on a new plan or a renewal, not on an upgrade.",
-  "numberTooLong": "A bill number can have at most {{max}} characters (GST rule)."
+  "numberTooLong": "A bill number can have at most {{max}} characters (GST rule).",
+  "textTooLong": "Use at most {{max}} characters.",
+  "checkoutPending": "This checkout is already being processed. Please wait and retry. If it persists, contact support before starting another payment.",
+  "checkoutUncertain": "The payment service response was lost. Please contact support before starting another payment."
 }

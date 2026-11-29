@@ -1,3 +1,4 @@
+import { logClientError } from './lib/safeLog'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -25,7 +26,7 @@ bootstrap()
   .then((extra) => initI18n(extra))
   .then(() => { const f = takeFlash(); if (f) toast.success(i18n.t(`data.${f}`, { ns: 'settings' })) })
   .then(() => {
-  createRoot(document.getElementById('root')!).render(
+  createRoot(document.getElementById('root')!, { onCaughtError: () => undefined, onUncaughtError: (error) => logClientError('render_error', error), onRecoverableError: (error) => logClientError('react_recovery', error) }).render(
     <StrictMode>
       <ErrorBoundary>
         <AuthGate>

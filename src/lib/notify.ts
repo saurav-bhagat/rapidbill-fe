@@ -1,3 +1,4 @@
+import { logClientError } from './safeLog'
 import type { TFunction } from 'i18next'
 import i18n from '@/i18n'
 import { AppError } from '@/services/errors'
@@ -13,15 +14,17 @@ export function reportError(err: unknown, fallback?: string): void {
   toast.error(errorText(tr(), err, fallback))
 }
 
-/** Last-resort listeners: a failure nobody handled still tells the person something went wrong, and is kept in the console for us. */
+/** Last-resort listeners: a failure nobody handled still tells the person something went wrong, and records only a safe classification in the console. */
 export function installGlobalErrorHandlers(): void {
   window.addEventListener('unhandledrejection', (e) => {
-    console.error('Unhandled promise rejection', e.reason)
-    reportError(e.reason)
+    e.preventDefault() // suppress the browser's unsanitized default console output
+    logClientError('unhandled_rejection', e.reason)
+    toast.error(i18n.t('unknown', { ns: 'errors' }))
   })
   window.addEventListener('error', (e) => {
+    e.preventDefault()
     if (/ResizeObserver loop/.test(e.message)) return // harmless browser noise
-    console.error('Unhandled error', e.error ?? e.message)
+    logClientError('window_error', e.error)
     toast.error(i18n.t('unknown', { ns: 'errors' }))
   })
 }

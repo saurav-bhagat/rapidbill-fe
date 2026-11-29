@@ -1,3 +1,4 @@
+import { ITEM_TEXT_LIMITS, textLimitErrors } from './inputLimits'
 import { nextItemCode, type Msg } from './itemForm'
 import { toPaise } from './money'
 import { roundQty } from './qty'
@@ -231,6 +232,8 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     const warnings: Msg[] = []
     const base = { line, name, code: text(get(r, 'code')), batch: text(get(r, 'batchNo')), warnings }
     if (!name) { out.push({ ...base, action: 'error', note: { key: 'row.nameEmpty' }, data: {} }); return }
+    const overLimit = Object.values(textLimitErrors({ name, code: base.code.toUpperCase(), category: text(get(r, 'category')), batchNo: base.batch }, ITEM_TEXT_LIMITS))[0]
+    if (overLimit !== undefined) { out.push({ ...base, action: 'error', note: { key: 'row.tooLong', params: { max: overLimit } }, data: {} }); return }
     if (/^(grand\s*)?total\b/i.test(name)) { out.push({ ...base, action: 'skip', note: { key: 'row.totals' }, data: {} }); return }
 
     // ---- parse every mapped field

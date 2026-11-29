@@ -1,3 +1,4 @@
+import { assertTextLimits, SETTINGS_TEXT_LIMITS } from '@/lib/inputLimits'
 import type { StorageAdapter } from './storage/localStorageAdapter'
 import { LOCAL_USER, WORKSPACE_ID, type Settings } from './types'
 
@@ -32,6 +33,7 @@ export function createSettingsService(adapter: StorageAdapter): SettingsService 
   return {
     get: load,
     async save(patch) {
+      assertTextLimits(patch, SETTINGS_TEXT_LIMITS)
       const next = { ...(await load()), ...patch, updatedAt: new Date().toISOString() }
       await adapter.write('settings', [next])
       return next

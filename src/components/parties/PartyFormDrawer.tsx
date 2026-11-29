@@ -1,3 +1,4 @@
+import { PARTY_TEXT_LIMITS, textLimitErrors } from '@/lib/inputLimits'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorText } from '@/lib/errors'
@@ -67,6 +68,7 @@ export function PartyFormDrawer({ open, party, existing, onClose, onSaved }: Pro
       if (b === null) errs.balance = t('form.invalidAmount')
       else balance = b
     }
+    for (const [key, max] of Object.entries(textLimitErrors(d, PARTY_TEXT_LIMITS))) errs[key as keyof typeof PARTY_TEXT_LIMITS] = t('textTooLong', { ns: 'errors', max })
     setErrors(errs)
     if (Object.keys(errs).length) return focusFirstError(ref.current, Object.keys(errs))
     setSaving(true)
@@ -94,14 +96,14 @@ export function PartyFormDrawer({ open, party, existing, onClose, onSaved }: Pro
     >
       <form ref={ref} onSubmit={submit} onKeyDown={enterAsTab} noValidate className="grid grid-cols-2 gap-x-3 gap-y-3">
         <div className="col-span-2">
-          <Field label={t('form.name')} error={errors.name}><Input name="name" value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus /></Field>
+          <Field label={t('form.name')} error={errors.name}><Input maxLength={PARTY_TEXT_LIMITS.name} name="name" value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus /></Field>
         </div>
         <Field label={t('form.type')}>
           <Select name="type" value={d.type} onChange={(e) => set('type', e.target.value)}>
             <option value="CUSTOMER">{t('type.customer')}</option><option value="DEPARTMENT">{t('type.department')}</option><option value="BRANCH">{t('type.branch')}</option>
           </Select>
         </Field>
-        <Field label={t('form.phone')}><Input name="phone" value={d.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" /></Field>
+        <Field label={t('form.phone')} error={errors.phone}><Input maxLength={PARTY_TEXT_LIMITS.phone} name="phone" value={d.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" /></Field>
         <div className="col-span-2">
           <Field label={t('form.gstin')} error={errors.gstin} hint={!errors.gstin && gst.warning ? (gst.warningKey ? t(gst.warningKey, { ns: 'errors', ...gst.params }) : gst.warning) : t('form.gstinHint')}>
             <Input name="gstin" value={d.gstin} onChange={(e) => set('gstin', e.target.value)} maxLength={15} className="font-mono uppercase" />
@@ -116,7 +118,7 @@ export function PartyFormDrawer({ open, party, existing, onClose, onSaved }: Pro
         <Field label={t('form.balance')} error={errors.balance} hint={party ? t('form.balanceHintEdit') : t('form.balanceHint')}>
           <Input name="balance" value={d.balance} onChange={(e) => set('balance', e.target.value)} inputMode="decimal" className="num" />
         </Field>
-        <div className="col-span-2"><Field label={t('form.address')}><Textarea name="address" rows={3} value={d.address} onChange={(e) => set('address', e.target.value)} /></Field></div>
+        <div className="col-span-2"><Field label={t('form.address')} error={errors.address}><Textarea maxLength={PARTY_TEXT_LIMITS.address} name="address" rows={3} value={d.address} onChange={(e) => set('address', e.target.value)} /></Field></div>
       </form>
     </Drawer>
   )

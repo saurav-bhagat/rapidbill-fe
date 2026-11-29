@@ -85,7 +85,7 @@ describe('api()', () => {
     const lost = vi.fn()
     tokens.onLost(lost)
     vi.stubGlobal('fetch', vi.fn(async (input: URL | string) => String(input).endsWith('/auth/refresh') ? json(401, { code: 'UNAUTHORIZED', message: 'x', key: 'sessionExpired' }) : json(401, { code: 'UNAUTHORIZED', message: 'x', key: 'authRequired' })))
-    await expect(api('/items')).rejects.toMatchObject({ key: 'authRequired' })
+    await expect(api('/items')).rejects.toMatchObject({ key: 'sessionExpired' })
     expect(lost).toHaveBeenCalled()
     expect(localStorage.getItem('rapidbill:refresh-token')).toBeNull()
   })
@@ -103,5 +103,47 @@ describe('api()', () => {
       return json(200, { data: page === 1 ? [1, 2] : [3], total: 3, page, limit: 2 })
     }))
     expect(await apiAll('/items', {}, 2)).toEqual([1, 2, 3])
+  })
+})
+
+describe('in-flight session revocation', () => {
+  beforeEach(() => {
+    vi.resetModules(); vi.stubEnv('VITE_API_URL', 'http://api.test')
+    vi.stubGlobal('window', { location: { origin: 'http://localhost' } })
+    const mem = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) })
+  })
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
+  const session = (token: string) => ({ user: { id: token, name: 'Test', email: 'test@example.com' }, workspace: { id: token, name: 'Test' }, accessToken: token, accessTokenExpiresAt: new Date(Date.now() - 1000).toISOString(), refreshToken: `refresh-${token}` })
+  for (const transition of ['logout', 'new-login'] as const) it(`discards a late refresh response after ${transition}`, async () => {
+    const { api, tokens } = await import('./client')
+    tokens.set(session('old'))
+    let complete!: (response: Response) => void
+    let started!: () => void
+    const waiting = new Promise<void>((resolve) => { started = resolve })
+    vi.stubGlobal('fetch', vi.fn(() => { started(); return new Promise<Response>((resolve) => { complete = resolve }) }))
+    const pending = api('/me')
+    const rejected = expect(pending).rejects.toMatchObject({ key: 'sessionExpired' })
+    await waiting
+    tokens.clear()
+    if (transition === 'new-login') tokens.set(session('new'))
+    complete(new Response(JSON.stringify(session('rotated-old')), { status: 200 }))
+    await rejected
+    expect(tokens.refreshToken()).toBe(transition === 'new-login' ? 'refresh-new' : null)
+    expect(tokens.businessId()).toBe(transition === 'new-login' ? 'new' : null)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+  it('a stale 401 cannot clear a newer login', async () => {
+    const { api, tokens } = await import('./client')
+    tokens.set({ ...session('old'), accessTokenExpiresAt: new Date(Date.now() + 60_000).toISOString() })
+    let complete!: (response: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { complete = resolve })))
+    const pending = api('/items')
+    const rejected = expect(pending).rejects.toMatchObject({ key: 'sessionExpired' })
+    tokens.set(session('new'))
+    complete(new Response('{}', { status: 401 }))
+    await rejected
+    expect(tokens.refreshToken()).toBe('refresh-new')
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })

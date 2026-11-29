@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BadgeCheck, Check, CloudOff, Crown, Headset, Languages, Minus, Phone, RefreshCw, Rocket, ShieldCheck, Smartphone, Sparkles, WifiOff, Zap, FileText, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/session'
@@ -15,7 +15,7 @@ import { formatINR } from '@/lib/format'
 import { api, apiEnabled } from '@/services/http/client'
 import { AppError } from '@/services/errors'
 import { toast } from '@/store/toast'
-import { createOrder, downloadInvoice, fetchQuote, payWithRazorpay, verifyPayment, type Order, type PaidProof, type PaymentRow, type PlansView, type PlanView, type UpgradeQuote } from './checkout'
+import { createOrder, downloadInvoice, fetchQuote, payWithRazorpay, verifyPayment, retryPaymentVerification, type Order, type PaidProof, type PaymentRow, type PlansView, type PlanView, type UpgradeQuote } from './checkout'
 import { longDate, rupees } from './format'
 import { useBusinesses } from '@/businesses/store'
 import { cardsFor, threeYearSavingPercent } from './pricing'
@@ -40,6 +40,7 @@ function LicenseContent() {
   const { data: plans, error, reload } = useAsync(() => api<PlansView>('/billing/plans'))
   const testPricing = plans?.testPricing
   const { data: history, reload: reloadHistory } = useAsync(() => api<{ data: PaymentRow[] }>('/billing/payments'))
+  const checkoutBusy = useRef(false)
   const [busy, setBusy] = useState<string>()
   const [test, setTest] = useState<Order>()
   const [pending, setPending] = useState<string>()
@@ -70,16 +71,16 @@ function LicenseContent() {
       if (e instanceof AppError && e.key === 'paymentNotConfirmed') { toast.error(errorText(t, e)); return }
       setPending(proof.paymentId)
       toast.warning(t('pay.pending', { ref: proof.paymentId }))
-      for (let i = 0; i < 12; i++) {
-        await new Promise((r) => setTimeout(r, 10_000))
+      if (await retryPaymentVerification(proof)) {
         await useLicenseStore.getState().refresh()
-        if (useLicenseStore.getState().license?.status === 'ACTIVE') { reloadHistory(); setPending(undefined); return }
+        reloadHistory(); reloadQuote(); reload(); setPending(undefined)
       }
     }
   }, [reloadHistory, reloadQuote, reload, asUpgrade, t, testPricing, plans?.gstPercent])
 
   const buy = async (plan: PlanView) => {
-    if (!user) return
+    if (!user || checkoutBusy.current || test || pending) return
+    checkoutBusy.current = true
     setBusy(plan.id)
     setAsUpgrade(false)
     try {
@@ -98,11 +99,12 @@ function LicenseContent() {
       else toast.info(t('pay.failed'))
     } catch (e) {
       toast.error(e instanceof AppError && e.key === 'serverMessage' && !e.params.message ? t('pay.scriptFailed') : errorText(t, e))
-    } finally { setBusy(undefined) }
+    } finally { checkoutBusy.current = false; setBusy(undefined) }
   }
 
   const upgrade = async (q: UpgradeQuote) => {
-    if (!user) return
+    if (!user || checkoutBusy.current || test || pending) return
+    checkoutBusy.current = true
     setUpgrading(true)
     setAsUpgrade(true)
     try {
@@ -113,7 +115,7 @@ function LicenseContent() {
       else toast.info(t('pay.failed'))
     } catch (e) {
       toast.error(e instanceof AppError && e.key === 'serverMessage' && !e.params.message ? t('pay.scriptFailed') : errorText(t, e))
-    } finally { setUpgrading(false) }
+    } finally { checkoutBusy.current = false; setUpgrading(false) }
   }
 
   if (lic?.isOwner === false) {
@@ -140,7 +142,7 @@ function LicenseContent() {
       )}
       <CurrentLicense plans={plans} latest={history?.data.find((h) => h.hasInvoice && h.invoiceNumber)} />
       <ReferBanner credits={creditsAvailable} />
-      {quote && <UpgradeCard quote={quote} gstPercent={plans.gstPercent} busy={upgrading} disabled={!canPay || !!busy || upgrading} onUpgrade={() => void upgrade(quote)} />}
+      {quote && <UpgradeCard quote={quote} gstPercent={plans.gstPercent} busy={upgrading} disabled={!canPay || !!busy || upgrading || !!test || !!pending} onUpgrade={() => void upgrade(quote)} />}
 
       {/* Early Bird banner */}
       {plans.earlyBird.active && (
@@ -170,7 +172,7 @@ function LicenseContent() {
       <TermToggle years={years} onChange={setYears} saves={threeYearSavingPercent(plans.plans, 'BOTH')} />
       {creditsAvailable > 0 && <CreditsToggle available={creditsAvailable} on={useCredits} onChange={setUseCredits} />}
       <div className="grid items-stretch gap-5 xl:grid-cols-3">
-        {cards.map((p) => <PlanCard key={p.id} plan={p} plans={plans} credits={creditsOn} active={lic?.status === 'ACTIVE'} busy={busy === p.id} disabled={!canPay || !!busy} onBuy={() => void buy(p)} />)}
+        {cards.map((p) => <PlanCard key={p.id} plan={p} plans={plans} credits={creditsOn} active={lic?.status === 'ACTIVE'} busy={busy === p.id} disabled={!canPay || !!busy || upgrading || !!test || !!pending} onBuy={() => void buy(p)} />)}
       </div>
 
       {/* Highlights */}

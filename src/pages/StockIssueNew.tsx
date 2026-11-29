@@ -389,6 +389,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
           <label className="block min-w-[12rem] flex-1">
             <span className="mb-0.5 block text-xs font-medium text-ink-600">{t('header.remarksLabel')}</span>
             <input
+              maxLength={300}
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goGrid() } }}

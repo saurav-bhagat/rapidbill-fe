@@ -1,9 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 ;(globalThis as { document?: unknown }).document ??= { documentElement: {} }
 import { initI18n } from '@/i18n'
 import { AppError } from '@/services/errors'
 import { useToasts } from '@/store/toast'
-import { reportError, reportLoadError } from './notify'
+import { reportError, reportLoadError, installGlobalErrorHandlers } from './notify'
 
 beforeAll(async () => { await initI18n() })
 beforeEach(() => useToasts.getState().clear())
@@ -35,4 +35,21 @@ describe('reportLoadError', () => {
     reportLoadError(e); reportLoadError(e); reportLoadError(e)
     expect(shown()).toHaveLength(1)
   })
+})
+
+
+it('global handlers suppress the browser default and expose only a generic error', () => {
+  const listeners: Record<string, (event: { reason?: unknown; error?: unknown; message?: string; preventDefault: () => void }) => void> = {}
+  vi.stubGlobal('window', { addEventListener: (name: string, callback: typeof listeners[string]) => { listeners[name] = callback } })
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  try {
+    installGlobalErrorHandlers()
+    const secret = 'private@example.com token=secret'
+    const preventDefault = vi.fn()
+    listeners.unhandledrejection({ reason: new AppError('serverMessage', { message: secret }), preventDefault })
+    listeners.error({ error: new Error(secret), message: secret, preventDefault })
+    expect(preventDefault).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(log.mock.calls)).not.toContain(secret)
+    expect(JSON.stringify(shown())).not.toContain(secret)
+  } finally { log.mockRestore(); vi.unstubAllGlobals() }
 })

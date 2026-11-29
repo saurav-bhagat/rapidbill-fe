@@ -96,7 +96,8 @@
   },
   "row": {
     "nameEmpty": "Item name is empty",
-    "totals": "Looks like a totals row"
+    "totals": "Looks like a totals row",
+    "tooLong": "Use at most {{max}} characters."
   },
   "note": {
     "duplicateOf": "Duplicate of row {{row}}",

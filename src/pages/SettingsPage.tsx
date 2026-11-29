@@ -1,3 +1,4 @@
+import { SETTINGS_TEXT_LIMITS, textLimitErrors } from '@/lib/inputLimits'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReportUnsaved } from '@/businesses/unsaved'
 import { useBlocker, useSearchParams } from 'react-router-dom'
@@ -73,10 +74,11 @@ export function SettingsPage() {
     if (d.pan && !/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(d.pan)) e.pan = t('errors.pan')
     if (d.upiId && !/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(d.upiId)) e.upiId = t('errors.upi')
     if (d.bankIfsc && !/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(d.bankIfsc)) e.bankIfsc = t('errors.ifsc')
+    for (const [key, max] of Object.entries(textLimitErrors(d, SETTINGS_TEXT_LIMITS))) e[key as keyof typeof SETTINGS_TEXT_LIMITS] = t('textTooLong', { ns: 'errors', max })
     setErrors(e)
     if (Object.keys(e).length) {
       const first = Object.keys(e)[0]!
-      setTab(PROFILE_KEYS.includes(first) ? 'profile' : 'general')
+      setTab(first === 'terms' ? 'invoice' : PROFILE_KEYS.includes(first) ? 'profile' : 'general')
       setTimeout(() => document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus(), 0)
       return
     }
@@ -94,7 +96,7 @@ export function SettingsPage() {
   if (!d) return loadError ? <LoadFailed error={loadError} onRetry={reload} /> : <div className="p-6 text-ink-400">{t('loading')}</div>
   const txt = (k: 'companyName' | 'phone' | 'email' | 'pan' | 'invoicePrefix' | 'bankName' | 'bankAccount' | 'bankIfsc' | 'upiId', label: string, extra?: { hint?: string; mono?: boolean }) => (
     <Field label={label} error={errors[k]} hint={extra?.hint}>
-      <Input name={k} value={d[k] ?? ''} onChange={(e) => set(k, e.target.value)} className={extra?.mono ? 'font-mono' : ''} aria-invalid={!!errors[k]} />
+      <Input maxLength={SETTINGS_TEXT_LIMITS[k]} name={k} value={d[k] ?? ''} onChange={(e) => set(k, e.target.value)} className={extra?.mono ? 'font-mono' : ''} aria-invalid={!!errors[k]} />
     </Field>
   )
 
@@ -182,7 +184,7 @@ export function SettingsPage() {
             </Select>
           </Field>
         </div>
-        <div className="col-span-2"><Field label={t('business.address')}><Textarea name="address" rows={2} value={d.address} onChange={(e) => set('address', e.target.value)} /></Field></div>
+        <div className="col-span-2"><Field label={t('business.address')} error={errors.address}><Textarea maxLength={SETTINGS_TEXT_LIMITS.address} name="address" rows={2} value={d.address} onChange={(e) => set('address', e.target.value)} /></Field></div>
         {txt('phone', t('business.phone'))}
         {txt('email', t('business.email'))}
         {txt('pan', t('business.pan'), { mono: true })}
@@ -215,7 +217,7 @@ export function SettingsPage() {
             ))}
             {g.title === 'footer' && (
               <div className="col-span-2">
-                <Field label={t('invoiceFields.termsLabel')} hint={t('invoiceFields.termsHint')}>
+                <Field label={t('invoiceFields.termsLabel')} error={errors.terms} hint={t('invoiceFields.termsHint')}>
                   <Textarea name="terms" rows={3} maxLength={500} value={d.terms ?? ''} onChange={(e) => set('terms', e.target.value)} placeholder={t('invoiceFields.termsPlaceholder')} />
                 </Field>
               </div>

@@ -1,4 +1,5 @@
-import { api, apiBlob } from '@/services/http/client'
+import { newId } from '@/lib/id'
+import { api, apiBlob, tokens } from '@/services/http/client'
 import { AppError } from '@/services/errors'
 
 export interface PlanView {
@@ -65,7 +66,39 @@ function loadCheckout(): Promise<void> {
   return loading
 }
 
-export const createOrder = (planId: string, upgrade = false, useCredits = false) => api<Order>('/billing/orders', { method: 'POST', body: { planId, ...(upgrade && { upgrade: true }), ...(useCredits && { useCredits: true }) }, timeoutMs: 20_000 })
+interface CheckoutIntent { id: string; useCredits: boolean; pending?: Promise<Order> }
+const checkoutRequests = new Map<string, CheckoutIntent>()
+const intentStorageKey = (key: string) => `rapidbill:checkout:${key}`
+function savedIntent(key: string): CheckoutIntent | undefined {
+  try {
+    const raw = sessionStorage.getItem(intentStorageKey(key))
+    if (!raw) return undefined
+    const value = JSON.parse(raw) as Partial<CheckoutIntent>
+    return typeof value.id === 'string' && typeof value.useCredits === 'boolean' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value.id) ? { id: value.id, useCredits: value.useCredits } : undefined
+  } catch { return undefined }
+}
+function keepIntent(key: string, intent: CheckoutIntent): void { try { sessionStorage.setItem(intentStorageKey(key), JSON.stringify({ id: intent.id, useCredits: intent.useCredits })) } catch { /* storage unavailable: the in-memory guard still works */ } }
+function forgetIntent(key: string): void {
+  checkoutRequests.delete(key)
+  try { sessionStorage.removeItem(intentStorageKey(key)) } catch { /* storage unavailable */ }
+}
+/** Keep the same request and credit choice after a lost response, even if that purchase changed the available credits. */
+export function createOrder(planId: string, upgrade = false, useCredits = false): Promise<Order> {
+  const key = JSON.stringify([tokens.businessId(), planId, upgrade])
+  const attempt = checkoutRequests.get(key) ?? savedIntent(key) ?? { id: newId(), useCredits }
+  if (attempt.pending) return attempt.pending
+  checkoutRequests.set(key, attempt)
+  keepIntent(key, attempt)
+  attempt.pending = api<Order>('/billing/orders', { method: 'POST', body: { planId, upgrade, useCredits: attempt.useCredits, idempotencyKey: attempt.id }, timeoutMs: 20_000 })
+    .then((order) => { forgetIntent(key); return order })
+    .catch((error: unknown) => {
+      // Unknown/network/provider outcomes retain their key so retry cannot pay twice.
+      if (error instanceof AppError && !['networkError', 'serverError', 'paymentsUnavailable', 'checkoutPending', 'checkoutUncertain'].includes(error.key)) forgetIntent(key)
+      throw error
+    })
+    .finally(() => { attempt.pending = undefined })
+  return attempt.pending
+}
 export const fetchQuote = () => api<UpgradeQuote>('/billing/quote')
 
 /** Save the GST invoice (PDF) of one payment. */
@@ -81,6 +114,18 @@ export async function downloadInvoice(paymentId: string, number: string): Promis
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 export const verifyPayment = (proof: PaidProof) => api('/billing/verify', { method: 'POST', body: proof, timeoutMs: 20_000 })
+
+/** Retry this exact proof, never infer payment success from an already-active license. */
+export async function retryPaymentVerification(proof: PaidProof, wait = () => new Promise<void>((resolve) => setTimeout(resolve, 10_000)), attempts = 12): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    await wait()
+    try { await verifyPayment(proof); return true }
+    catch (error) {
+      if (error instanceof AppError && ['paymentNotConfirmed', 'sessionExpired', 'authRequired'].includes(error.key)) return false
+    }
+  }
+  return false
+}
 
 /**
  * Open Razorpay's payment window for an order. Resolves with the proof of payment, or null if the person closed the window.

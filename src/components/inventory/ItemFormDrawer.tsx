@@ -1,3 +1,4 @@
+import { ITEM_TEXT_LIMITS } from '@/lib/inputLimits'
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorText } from '@/lib/errors'
@@ -107,15 +108,15 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
       {simple && !settings ? settingsError ? <LoadFailed error={settingsError} onRetry={reloadSettings} /> : <p className="text-ink-600">{t('loading', { ns: 'onboarding' })}</p> : <form ref={formRef} onSubmit={submit} onKeyDown={enterAsTab} noValidate className="grid grid-cols-2 gap-x-3 gap-y-3">
         <div className="col-span-2">
           <Field label={t('form.name')} error={err('name')}>
-            <Input name="name" value={draft.name} onChange={set('name')} autoFocus aria-invalid={!!errors.name} />
+            <Input maxLength={ITEM_TEXT_LIMITS.name} name="name" value={draft.name} onChange={set('name')} autoFocus aria-invalid={!!errors.name} />
           </Field>
         </div>
         <div className={compact ? 'hidden' : 'contents'}>
         <Field label={t('form.code')} error={err('code')} hint={t('form.codeHint')}>
-          <Input name="code" value={draft.code} onChange={set('code')} className="font-mono" />
+          <Input maxLength={ITEM_TEXT_LIMITS.code} name="code" value={draft.code} onChange={set('code')} className="font-mono" />
         </Field>
         <Field label={t('form.category')}>
-          <Input name="category" value={draft.category} onChange={set('category')} list={listId} />
+          <Input maxLength={ITEM_TEXT_LIMITS.category} name="category" value={draft.category} onChange={set('category')} list={listId} />
           <datalist id={listId}>{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
         <Field label={t('form.hsn')} error={err('hsn')}>
@@ -130,7 +131,7 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
           <AltUnits draft={draft} setDraft={setDraft} error={err('altUnits')} />
         </div>
         <Field label={t('form.batchNo')}>
-          <Input name="batchNo" value={draft.batchNo} onChange={set('batchNo')} className="font-mono" />
+          <Input maxLength={ITEM_TEXT_LIMITS.batchNo} name="batchNo" value={draft.batchNo} onChange={set('batchNo')} className="font-mono" />
         </Field>
         <Field label={t('form.expiry')} error={err('expiry')}>
           <Input name="expiry" value={draft.expiry} onChange={set('expiry')} placeholder="08/27" inputMode="numeric" className="font-mono" />
