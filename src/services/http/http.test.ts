@@ -79,6 +79,23 @@ describe('api()', () => {
     expect(seen['X-Business-Id']).toBe('biz-2')
   })
 
+  it('can save settings read from the server after a previous update without echoing audit metadata', async () => {
+    const { tokens } = await import('./client')
+    const { createHttpSettings } = await import('./services')
+    tokens.set(session(1))
+    const saved = { id: 's', workspaceId: 'w', createdBy: 'u', createdAt: 'before', updatedAt: 'now', updatedBy: 'u', companyName: 'Test shop', terms: 'Original', paperSize: 'A4', invoiceFields: { terms: true } }
+    let written: unknown
+    vi.stubGlobal('fetch', vi.fn(async (_input: URL | string, init?: RequestInit) => {
+      if (init?.method !== 'PUT') return json(200, saved)
+      written = JSON.parse(String(init.body))
+      return json(200, { ...saved, ...(written as object) })
+    }))
+    const settings = createHttpSettings()
+    const current = await settings.get()
+    await settings.save({ ...current, terms: 'Updated footer', paperSize: 'A5' })
+    expect(written).toEqual({ companyName: 'Test shop', terms: 'Updated footer', paperSize: 'A5', invoiceFields: { terms: true } })
+  })
+
   it('keeps the web and business headers when a party save retries after token renewal', async () => {
     const { api, tokens } = await import('./client')
     tokens.set(session(1))

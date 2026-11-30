@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import invoiceEn from '@/i18n/locales/en/invoice.json'
+import invoiceHi from '@/i18n/locales/hi/invoice.json'
 import type { Settings, Voucher } from '@/services'
 import { InvoiceView } from './InvoiceView'
 import { formatAmount } from '@/lib/format'
@@ -114,5 +115,39 @@ describe('reverse charge line', () => {
   it('prints "Tax payable on reverse charge: No" on a tax invoice only when switched on', () => {
     expect(render(voucher(), { invoiceFields: { reverseCharge: true } as Settings['invoiceFields'] })).toContain('Tax payable on reverse charge')
     expect(render(voucher())).not.toContain('reverse charge')
+  })
+})
+
+describe('invoice footer settings and challans', () => {
+  it('uses a neutral default for blank messages and retains existing custom terms', () => {
+    expect(render(voucher(), { terms: '  ' })).toContain('Thank you for your business.')
+    const html = render(voucher(), { terms: 'Returns require approval.\nThank you.' })
+    expect(html).toContain('Returns require approval.\nThank you.')
+    expect(html).not.toContain('Thank you for your business.')
+  })
+  it('hides both custom and default footer messages when disabled', () => {
+    const hidden = { invoiceFields: { terms: false } as Settings['invoiceFields'] }
+    expect(render(voucher(), hidden)).not.toContain('Thank you for your business.')
+    expect(render(voucher(), { ...hidden, terms: 'Private footer' })).not.toContain('Private footer')
+  })
+  it('escapes customer-provided footer text instead of interpreting markup', () => {
+    const html = render(voucher(), { terms: '<script>alert(1)</script>' })
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).not.toContain('<script>')
+  })
+  it('uses the print language for the default message without changing the screen language', () => {
+    i18n.addResourceBundle('hi', 'invoice', invoiceHi, true, true)
+    const screenLanguage = i18n.language
+    expect(render(voucher(), { printLanguage: 'hi' })).toContain(invoiceHi.terms)
+    expect(i18n.language).toBe(screenLanguage)
+  })
+  it('removes the internal stock transfer subtitle without changing challan payment or totals', () => {
+    const v = voucher({ mode: 'CHALLAN', taxApplicable: false, payment: 'INTERNAL' })
+    const before = JSON.stringify(v)
+    const html = render(v)
+    expect(html).not.toContain(invoiceEn.internalTransfer)
+    expect(html).toContain(invoiceEn.payments.INTERNAL)
+    expect(html).toContain(formatAmount(v.totals.grandTotal))
+    expect(JSON.stringify(v)).toBe(before)
   })
 })

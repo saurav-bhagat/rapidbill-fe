@@ -10,10 +10,11 @@ import { checkGstin, STATES } from '@/lib/gst'
 import { useHotkey } from '@/lib/hotkeys'
 import { invoiceFieldsOf } from '@/lib/invoiceFields'
 import { useAsync } from '@/lib/useAsync'
-import { BUSINESS_TYPES, clearAllData, resetDemoData, services, type InvoiceFieldKey, type Settings } from '@/services'
+import { BUSINESS_TYPES, clearAllData, resetDemoData, services, type Settings } from '@/services'
 import { LocalDataUpload } from '@/auth/LocalDataUpload'
 import { DeviceData } from '@/components/settings/DeviceData'
 import { DeleteAccount } from '@/components/settings/DeleteAccount'
+import { InvoiceDesigner } from '@/components/settings/InvoiceDesigner'
 import { apiEnabled } from '@/services/http/client'
 import { toast } from '@/store/toast'
 import { Button } from '@/components/ui/Button'
@@ -26,12 +27,6 @@ import { TypedConfirm } from '@/components/ui/TypedConfirm'
 type Errors = Partial<Record<keyof Settings, string>>
 type Tab = 'general' | 'profile' | 'invoice'
 const PROFILE_KEYS = ['companyName', 'address', 'phone', 'email', 'pan', 'gstin', 'stateCode', 'bankName', 'bankAccount', 'bankIfsc', 'upiId']
-const FIELD_GROUPS: { title: string; keys: InvoiceFieldKey[] }[] = [
-  { title: 'columns', keys: ['hsn', 'batchExpiry', 'mrp', 'unit', 'baseQty', 'discount', 'taxable'] },
-  { title: 'header', keys: ['companyPhone', 'companyEmail', 'companyPan', 'partyGstin', 'partyAddress', 'placeOfSupply', 'reverseCharge', 'paymentMode', 'paymentDetails'] },
-  { title: 'summary', keys: ['hsnSummary', 'amountInWords'] },
-  { title: 'footer', keys: ['bank', 'upi', 'upiQr', 'terms', 'signature'] },
-]
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -51,7 +46,7 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [danger, setDanger] = useState<'reset' | 'clear'>()
   const [params] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('tab') === 'profile' ? 'profile' : 'general')
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'invoice' ? 'invoice' : params.get('tab') === 'profile' ? 'profile' : 'general')
 
   useEffect(() => { if (saved) setD(saved) }, [saved])
   const dirty = !!d && !!saved && JSON.stringify(d) !== JSON.stringify(saved)
@@ -101,7 +96,7 @@ export function SettingsPage() {
   )
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className={`mx-auto space-y-4 ${tab === 'invoice' ? 'max-w-[1440px]' : 'max-w-5xl'}`}>
       <div role="tablist" className="flex flex-wrap gap-1 rounded-lg border border-line bg-section px-2">
         {(['general', 'profile', 'invoice'] as Tab[]).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2.5 text-base font-medium ${tab === k ? 'border-primary text-primary' : 'border-transparent text-ink-600 hover:text-ink-900'}`}>{t(`tabs.${k}`)}</button>
@@ -110,15 +105,10 @@ export function SettingsPage() {
 
       {tab === 'general' && <>
       <Section title={t('language.title')} hint={t('language.hint')}>
-        <div>
+        <div className="col-span-2">
           <span className="mb-1 block text-sm font-medium text-ink-600">{t('language.screen')}</span>
           <Segmented label={t('language.screen')} value={i18n.language as Lang} onChange={(v) => void setLang(v)} options={LANGS.map((l) => ({ value: l.code, label: l.label }))} />
         </div>
-        <div>
-          <span className="mb-1 block text-sm font-medium text-ink-600">{t('language.print')}</span>
-          <Segmented label={t('language.print')} value={d.printLanguage} onChange={(v) => set('printLanguage', v)} options={LANGS.map((l) => ({ value: l.code, label: l.label }))} />
-        </div>
-        <p className="col-span-2 text-sm text-ink-600">{t('language.printHint')}</p>
       </Section>
 
       <Section title={t('tax.title')} hint={t('tax.hint')}>
@@ -142,13 +132,6 @@ export function SettingsPage() {
           <input type="checkbox" checked={d.roundOffDefault} onChange={(e) => set('roundOffDefault', e.target.checked)} className="h-4 w-4 accent-[rgb(var(--primary))]" />
           {t('billing.roundOff')}
         </label>
-      </Section>
-
-      <Section title={t('printing.title')}>
-        <div>
-          <span className="mb-1 block text-sm font-medium text-ink-600">{t('printing.paper')}</span>
-          <Segmented label={t('printing.paperLabel')} value={d.paperSize} onChange={(v) => set('paperSize', v)} options={[{ value: 'A4', label: t('printing.a4') }, { value: 'A5', label: t('printing.a5') }]} />
-        </div>
       </Section>
 
       {apiEnabled && (
@@ -205,29 +188,9 @@ export function SettingsPage() {
 
       </>}
 
-      {tab === 'invoice' && <>
-        <p className="py-4 text-base text-ink-600">{t('invoiceFields.intro')}</p>
-        {FIELD_GROUPS.map((g) => (
-          <Section key={g.title} title={t(`invoiceFields.groups.${g.title}`)}>
-            {g.keys.map((k) => (
-              <label key={k} className="col-span-2 flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-sunken">
-                <span>{t(`invoiceFields.keys.${k}`)}</span>
-                <input type="checkbox" checked={invoiceFieldsOf(d)[k]} onChange={(e) => set('invoiceFields', { ...invoiceFieldsOf(d), [k]: e.target.checked })} className="h-5 w-5 accent-[rgb(var(--primary))]" />
-              </label>
-            ))}
-            {g.title === 'footer' && (
-              <div className="col-span-2">
-                <Field label={t('invoiceFields.termsLabel')} error={errors.terms} hint={t('invoiceFields.termsHint')}>
-                  <Textarea name="terms" rows={3} maxLength={500} value={d.terms ?? ''} onChange={(e) => set('terms', e.target.value)} placeholder={t('invoiceFields.termsPlaceholder')} />
-                </Field>
-              </div>
-            )}
-          </Section>
-        ))}
-        <p className="pb-4 text-sm text-ink-600">{t('invoiceFields.alwaysShown')}</p>
-      </>}
+      {tab === 'invoice' && <InvoiceDesigner settings={d} onChange={set} onProfile={() => setTab('profile')} termsError={errors.terms} />}
 
-      <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-line rounded-lg bg-surface/95 px-5 py-3">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
         <span className="text-sm text-ink-600" role="status">{dirty ? t('footer.unsaved') : t('footer.saved')}</span>
         <Button onClick={() => { setD(saved); setErrors({}) }} disabled={!dirty}>{t('footer.discard')}</Button>
         <Button variant="primary" hotkey="mod+s" onClick={save} disabled={!dirty || saving}>{t('footer.save')}</Button>

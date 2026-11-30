@@ -2,11 +2,11 @@ import { AppError } from '../errors'
 import type { BillingService, VoucherInput } from '../voucher'
 import type { ImportOp, InventoryService } from '../inventory'
 import type { SettingsService } from '../settings'
-import type { Item, ItemService, Meta, Party, PartyService, Receipt, ReceiptInput, Repo, ReturnInput, SalesReturn, Settings, Statement, StockLedgerEntry, Voucher, VoucherService } from '../types'
+import type { Item, ItemService, Party, PartyService, Receipt, ReceiptInput, Repo, ReturnInput, SalesReturn, Settings, Statement, StockLedgerEntry, Voucher, VoucherService } from '../types'
 import { api, apiAll } from './client'
 import type { GstReport } from '@/lib/gstReport'
 
-const META: (keyof Meta)[] = ['id', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt']
+const META = ['id', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy'] as const
 /** The API refuses unknown fields, so record bookkeeping is stripped before sending. */
 function body<T extends object>(data: T): Record<string, unknown> {
   const o = { ...data } as Record<string, unknown>

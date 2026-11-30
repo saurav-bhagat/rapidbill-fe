@@ -67,6 +67,12 @@ Before completing a frontend change:
 
 Account pages also need a signed-in browser check against the configured API; demo mode does not cover the business switcher, account controls, reports, or license states. Check the account's actual data and status without changing records or purchasing a plan. In particular, report tabs and tables should scroll inside their cards, summary tiles should reflow, and license plans should stack until the content area can comfortably fit three cards. Preserve business avatar colors and visible trial, tax, and payment notices.
 
+## Invoice settings preview
+
+Keep print controls together under Invoice & Print. On desktop, use grouped settings on the left and a sticky live preview on the right; below the desktop breakpoint, provide a Settings/Preview switch. Use shared soft blue surfaces and controls around the unmodified black-on-white print document.
+
+Render draft settings through the actual `InvoiceView`, with clearly labelled fictional customer/items and no record creation, invoice-number allocation or stock changes. Reuse existing calculation helpers for sample totals. Keep A4/A5 proportions, contain zoom scrolling inside the preview, and load the selected print language independently of the screen language. Save and Discard retain the existing settings persistence flow. Explain that saved print preferences also affect reprints, and keep preview fixtures free of service calls.
+
 ## Optional setup and first-bill guidance
 
 `text-primary` uses the deeper matte blue (`primary-hover`, #40608D), while `bg-primary` keeps the approved #4F73A4 fill. This gives small blue labels adequate contrast on `primary-soft`; do not use the lighter button-fill color for text on pale blue.

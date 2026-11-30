@@ -87,7 +87,6 @@ export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: due
         </div>
         <div className="text-right">
           <div className="font-bold tracking-wide" style={{ fontSize: a4 ? 18 : 13 }}>{t(docTitleKey(v))}</div>
-          {v.mode === 'CHALLAN' && v.payment === 'INTERNAL' && <div className="text-neutral-600">{t('internalTransfer')}</div>}
         </div>
       </header>
 

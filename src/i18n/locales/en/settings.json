@@ -107,7 +107,7 @@
   "tabs": {
     "general": "General",
     "profile": "Business Profile",
-    "invoice": "Invoice Fields"
+    "invoice": "Invoice & Print"
   },
   "invoiceFields": {
     "intro": "Choose what shows on your printed invoices and challans. Turn off anything you do not need. Changes apply to every bill, including old ones, when printed.",
@@ -135,16 +135,16 @@
       "amountInWords": "Amount in words",
       "bank": "Bank details",
       "upi": "UPI ID",
-      "terms": "Terms and conditions",
+      "terms": "Show footer message",
       "signature": "Signature line",
       "baseQty": "Also show the quantity in the item's own unit, e.g. 900 GM (0.9 KG)",
       "taxable": "Taxable amount (before tax)",
       "upiQr": "UPI QR code to pay what is due (credit bills)",
       "reverseCharge": "Reverse charge (prints \"Tax payable on reverse charge: No\")"
     },
-    "termsLabel": "Terms and conditions text",
-    "termsHint": "Leave empty to print the standard line.",
-    "termsPlaceholder": "e.g. Goods once sold will not be taken back.",
+    "termsLabel": "Invoice footer message",
+    "termsHint": "Add your own message or terms (up to 500 characters). Leave blank to print “Thank you for your business.” Turn off “Show footer message” to hide it.",
+    "termsPlaceholder": "Thank you for your business.",
     "alwaysShown": "Always shown: your company name and address, GSTIN, bill number and date, item name, quantity, rate, amounts and the grand total."
   },
   "businessTypes": {
@@ -163,5 +163,27 @@
     "autoparts": "Auto parts",
     "agri": "Agriculture, seeds & fertiliser",
     "other": "Other"
+  },
+  "preview": {
+    "title": "Make your invoice feel like your business",
+    "intro": "Choose your print layout and see changes as you make them. Save when you are happy with the result.",
+    "editBusiness": "Edit business details",
+    "view": "Invoice settings view",
+    "settings": "Settings",
+    "preview": "Preview",
+    "pageSetup": "Page setup",
+    "live": "Live preview",
+    "sampleBadge": "Sample document · Not for payment",
+    "document": "Sample document type",
+    "invoice": "Sample invoice",
+    "zoom": "Preview zoom",
+    "fit": "Fit page",
+    "canvas": "Invoice preview — scroll to explore at larger zoom",
+    "note": "Uses your business details with fictional customer and items. No bill is created. Saved changes also apply when reprinting older bills. Missing business details stay hidden.",
+    "loadFailed": "Could not load the print language. Select the language again or reload.",
+    "sampleCustomer": "Sample Customer",
+    "sampleAddress": "12 Sample Road\nSample City",
+    "sampleNotebook": "Sample notebook",
+    "sampleRice": "Sample rice"
   }
 }
