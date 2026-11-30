@@ -1,7 +1,7 @@
 import { tokens, api } from '@/services/http/client'
 import { openMirror } from './db'
 import { useDevices } from './devices'
-import { flushOutbox } from './outbox'
+import { flushOutbox, listOutbox } from './outbox'
 
 let running = false
 
@@ -18,12 +18,15 @@ export async function sendOtherBusinesses(): Promise<number> {
   try {
     const open = tokens.businessId()
     for (const [id, rec] of Object.entries(useDevices.getState().all)) {
-      if (id === open || rec.pending === 0) continue
-      let token: string
-      try { token = (await api<{ accessToken: string }>('/auth/token', { method: 'POST', body: { businessId: id }, account: true, timeoutMs: 15_000 })).accessToken } catch { continue } // offline, or no longer a member: try again later
+      if (id === open || (rec.pending === 0 && rec.failed === 0)) continue
       let m
       try { m = await openMirror(id); m.background = true } catch { continue }
       try {
+        // Older versions parked client-header failures. Recover those even if no
+        // pending entries remain, but leave genuine record refusals for review.
+        if (rec.pending === 0 && !(await listOutbox(m)).some((e) => e.status === 'failed' && e.error?.key === 'clientMissing')) continue
+        let token: string
+        try { token = (await api<{ accessToken: string }>('/auth/token', { method: 'POST', body: { businessId: id }, account: true, timeoutMs: 15_000 })).accessToken } catch { continue } // offline, or no longer a member: try again later
         const r = await flushOutbox(m, { id, token })
         sent += r.sent
       } finally { m.close() }

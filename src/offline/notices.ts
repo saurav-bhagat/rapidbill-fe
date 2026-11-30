@@ -14,3 +14,4 @@ export function startNotices(): () => void {
 export const noticeSent = (count: number) => { if (count > 0) toast.success(t('sync.toast.sent', { count })) }
 export const noticeRefused = (count: number) => { if (count > 0) toast.error(t('sync.toast.refused', { count })) }
 export const noticeServerTrouble = () => toast.warning(t('sync.toast.serverTrouble'))
+export const noticeClientMissing = () => toast.warning(i18n.t('clientMissing', { ns: 'errors' }))

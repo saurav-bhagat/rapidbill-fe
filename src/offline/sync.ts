@@ -1,9 +1,9 @@
 import type { Item, Party, Settings, Voucher } from '@/services/types'
 import { api } from '@/services/http/client'
-import { AppError } from '@/services/errors'
+import { AppError, type ErrorKey } from '@/services/errors'
 import type { Mirror } from './db'
 import { listOutbox, flushOutbox, refreshOutboxState } from './outbox'
-import { noticeSent, noticeServerTrouble } from './notices'
+import { noticeSent, noticeServerTrouble, noticeClientMissing } from './notices'
 import { bumpVersion, onOthers, setSync, useSync } from './state'
 
 /** Bills kept on the device (older ones are read from the server when online). */
@@ -81,7 +81,7 @@ export async function pull(mirror: Mirror, now = new Date()): Promise<{ changed:
 
 let mirrorRef: Mirror | null = null
 let running: Promise<void> | null = null
-let troubleTold = false
+let troubleTold: 'clientMissing' | 'serverError' | null = null
 let again = false
 /** Goes up on every business switch, so a download that was started for the old business cannot clear the new business's "running" mark. */
 let generation = 0
@@ -93,7 +93,19 @@ export function detachBusiness() {
   mirrorRef = null
   running = null
   again = false
-  troubleTold = false
+  troubleTold = null
+}
+
+/** A rejected client header needs a reload/support, not a promise of a quick server retry. */
+function reportTrouble(why?: ErrorKey) {
+  if (why === 'networkError') { setSync({ online: false }); return }
+  // The authentication flow already handles these; they are not server outages.
+  if (why === 'sessionExpired' || why === 'authRequired') return
+  const kind = why === 'clientMissing' ? 'clientMissing' : 'serverError'
+  if (troubleTold === kind) return
+  troubleTold = kind
+  if (kind === 'clientMissing') noticeClientMissing()
+  else noticeServerTrouble()
 }
 
 /** Use `m` for all device-copy reads and writes. The previous one, if any, is closed. */
@@ -125,11 +137,9 @@ export function syncNow(): Promise<void> {
         // Bills made here go up first. While any are still waiting, do not download: that would put back the stock they already took.
         const { sent, unreachable, why } = await flushOutbox(m)
         if (sent) { bumpVersion(); noticeSent(sent) }
-        troubleTold = false
         if (unreachable) {
           // Only a missing connection means "offline". A server fault or an expired login is something else and is told differently.
-          if (why === 'networkError') setSync({ online: false })
-          else if ((why === 'serverError' || why === 'rateLimited') && !troubleTold) { troubleTold = true; noticeServerTrouble() }
+          reportTrouble(why)
           break
         }
         const stillWaiting = (await listOutbox(m)).some((e) => e.status === 'pending')
@@ -137,10 +147,10 @@ export function syncNow(): Promise<void> {
         const { changed } = await pull(m)
         if (changed || sent) bumpVersion()
         setSync({ online: true, lastSyncAt: new Date().toISOString() })
+        troubleTold = null // only a completed sync ends a spell of trouble
       } while (again)
     } catch (e) {
-      if (e instanceof AppError && e.key === 'networkError') setSync({ online: false })
-      else if (!troubleTold) { troubleTold = true; noticeServerTrouble() } // once per spell of trouble, not every minute
+      if (gen === generation) reportTrouble(e instanceof AppError ? e.key : undefined)
     } finally {
       if (gen === generation) { setSync({ syncing: false }); running = null }
     }

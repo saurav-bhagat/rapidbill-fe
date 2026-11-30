@@ -41,6 +41,51 @@ type T = Awaited<ReturnType<typeof setup>>
 const offline = (t: T) => { t.setSync({ online: false }); handler = () => t.net() }
 
 describe('making items and parties on this device', () => {
+  it('keeps a party and its dependent bill pending when the client header is rejected, then sends the same IDs in order', async () => {
+    const t = await setup()
+    const it = await t.createItemLocally(t.m, t.owner, itemData('I1'))
+    handler = () => ({})
+    await t.flushOutbox(t.m)
+    const p = await t.createPartyLocally(t.m, t.owner, partyData('Waiting party'))
+    const v = await t.saveLocally(t.m, t.owner, bill(it.id, 1, { partyId: p.id, payment: 'CREDIT' }))
+    sent.length = 0
+    handler = () => new t.AppError('clientMissing')
+    expect(await t.flushOutbox(t.m)).toEqual({ sent: 0, unreachable: true, why: 'clientMissing' })
+    expect(sent.map((r) => r.path)).toEqual(['/parties'])
+    expect((await t.listOutbox(t.m)).map((e) => [e.id, e.status])).toEqual([[p.id, 'pending'], [v.id, 'pending']])
+    expect(await t.m.get('parties', p.id)).toBeDefined()
+    expect(await t.m.get('vouchers', v.id)).toBeDefined()
+    handler = () => ({})
+    sent.length = 0
+    expect(await t.flushOutbox(t.m)).toEqual({ sent: 2, unreachable: false })
+    expect(sent.map((r) => [r.path, r.body!.id])).toEqual([['/parties', p.id], ['/vouchers', v.id]])
+    expect(await t.listOutbox(t.m)).toHaveLength(0)
+  })
+
+  it('recovers parties parked by older clients for clientMissing without retrying genuine record errors', async () => {
+    const t = await setup()
+    await t.createPartyLocally(t.m, t.owner, partyData('Recover me'))
+    await t.createPartyLocally(t.m, t.owner, partyData('Needs editing'))
+    const [recover, invalid] = await t.listOutbox(t.m)
+    await t.m.batch([{ store: 'outbox', put: [
+      { ...recover, status: 'failed', error: { key: 'clientMissing', params: {} } },
+      { ...invalid, status: 'failed', error: { key: 'partyNameTaken', params: { name: 'Needs editing' } } },
+    ] }])
+    handler = () => ({})
+    expect(await t.flushOutbox(t.m)).toEqual({ sent: 1, unreachable: false })
+    expect(sent.map((r) => r.body!.id)).toEqual([recover!.id])
+    expect(await t.listOutbox(t.m)).toMatchObject([{ id: invalid!.id, status: 'failed', error: { key: 'partyNameTaken' } }])
+  })
+
+  it('does not claim an online party was saved if its request was rejected for a missing client header', async () => {
+    const t = await setup()
+    t.setSync({ online: true })
+    handler = () => new t.AppError('clientMissing')
+    await expect((await t.services()).parties.create(partyData('Not saved'))).rejects.toMatchObject({ key: 'clientMissing' })
+    expect(await t.m.all('parties')).toHaveLength(0)
+    expect(await t.listOutbox(t.m)).toHaveLength(0)
+  })
+
   it('refuses overlong records before writing either the mirror or the outbox', async () => {
     const t = await setup()
     await expect(t.createItemLocally(t.m, t.owner, itemData('LONG', { name: 'x'.repeat(151) }))).rejects.toMatchObject({ key: 'textTooLong' })
@@ -85,6 +130,7 @@ describe('making items and parties on this device', () => {
     const it = await s.inventory.createItem(itemData('N1', { currentStock: 20 }))
     const p = await s.parties.create(partyData('New Co'))
     const v = await s.billing.save(bill(it.id, 5, { partyId: p.id, payment: 'CREDIT' }))
+    await t.syncNow() // finish the automatic offline attempt before changing the simulated server
     expect((await t.m.get<Item>('items', it.id))!.currentStock).toBe(15)
     expect((await t.listOutbox(t.m)).map((e) => e.kind ?? 'voucher')).toEqual(['item', 'party', 'voucher'])
 

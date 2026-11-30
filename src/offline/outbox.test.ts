@@ -95,6 +95,37 @@ describe('saving a bill on this device', () => {
 })
 
 describe('sending waiting bills', () => {
+  it('two simultaneous recovery attempts send a parked bill once without applying its stock or balance effects again', async () => {
+    const t = await setup()
+    const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]], { partyId: 'p1', payment: 'CREDIT' }))
+    const [entry] = await t.listOutbox(t.m)
+    await t.m.batch([{ store: 'outbox', put: [{ ...entry, status: 'failed', error: { key: 'clientMissing', params: {} } }] }])
+    const before = { item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1'), voucher: await t.m.get('vouchers', v.id) }
+    handler = () => ({})
+    const results = await Promise.all([t.flushOutbox(t.m), t.flushOutbox(t.m)])
+    expect(results.reduce((sum, r) => sum + r.sent, 0)).toBe(1)
+    expect(sent.filter((s) => s.path === '/vouchers')).toMatchObject([{ body: { id: v.id, number: v.number } }])
+    expect(await t.listOutbox(t.m)).toEqual([])
+    expect({ item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1'), voucher: await t.m.get('vouchers', v.id) }).toEqual(before)
+  })
+
+  it('recovery preserves a pending cancellation and retries it after a lost response', async () => {
+    const t = await setup()
+    const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]], { partyId: 'p1', payment: 'CREDIT', paidAmount: 1000, paidMode: 'CASH' }))
+    await t.cancelWaiting(t.m, t.owner, v.id, true)
+    const [entry] = await t.listOutbox(t.m)
+    await t.m.batch([{ store: 'outbox', put: [{ ...entry, status: 'failed', error: { key: 'clientMissing', params: {} } }] }])
+    const before = { item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1') }
+    handler = (path) => path.endsWith('/cancel') ? t.net() : {}
+    expect(await t.flushOutbox(t.m)).toMatchObject({ sent: 0, unreachable: true })
+    expect(await t.listOutbox(t.m)).toMatchObject([{ id: v.id, status: 'pending', cancel: true, cancelKeepPaid: true }])
+    handler = (path) => path.endsWith('/cancel') ? new t.AppError('alreadyCancelled') : {}
+    expect(await t.flushOutbox(t.m)).toMatchObject({ sent: 1, unreachable: false })
+    expect(sent.filter((s) => s.path.endsWith('/cancel'))).toMatchObject([{ body: { keepPaid: true } }, { body: { keepPaid: true } }])
+    expect(sent.filter((s) => s.path === '/vouchers').every((s) => s.body!.id === v.id && s.body!.number === v.number)).toBe(true)
+    expect({ item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1') }).toEqual(before)
+  })
+
   it('sends them oldest first with the id, number and time chosen here, and clears each once the server has it', async () => {
     const t = await setup({ numbering: { 'SI-2627': 9 } })
     const v1 = await t.saveLocally(t.m, t.owner, bill([['a', 1]]))
@@ -196,6 +227,32 @@ describe('telling the person what happened', () => {
     expect(m.filter((x) => x.includes('The server is having trouble'))).toHaveLength(1)
     expect(m.some((x) => x.includes('You are offline'))).toBe(false)
     expect(t.useSync.getState().online).toBe(true)
+    expect((await import('@/store/toast')).useToasts.getState().toasts[0]!.count).toBe(1)
+  })
+
+  for (const phase of ['send', 'pull'] as const) it(`reports client identification trouble during ${phase} once, without claiming a server outage`, async () => {
+    const t = await setup()
+    if (phase === 'send') await t.saveLocally(t.m, t.owner, bill([['a', 1]]))
+    await clear()
+    handler = () => new t.AppError('clientMissing')
+    await t.syncNow(); await t.syncNow(); await t.syncNow()
+    const { useToasts } = await import('@/store/toast')
+    expect(useToasts.getState().toasts).toMatchObject([{ kind: 'warning', count: 1, message: expect.stringContaining('Reload it') }])
+    expect((await messages()).some((m) => m.includes('server is having trouble'))).toBe(false)
+    handler = (p) => p === '/vouchers' ? {} : emptyFeed
+    await t.syncNow()
+    await clear()
+    handler = () => new t.AppError('clientMissing')
+    await t.syncNow()
+    expect(useToasts.getState().toasts).toMatchObject([{ kind: 'warning', count: 1, message: expect.stringContaining('Reload it') }])
+  })
+
+  for (const key of ['sessionExpired', 'authRequired'] as const) it(`does not label ${key} as a server outage`, async () => {
+    const t = await setup()
+    await clear()
+    handler = () => new t.AppError(key)
+    await t.syncNow()
+    expect(await messages()).toEqual([])
   })
 
   it('says when the connection is lost and when it is back', async () => {

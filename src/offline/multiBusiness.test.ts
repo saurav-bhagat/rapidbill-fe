@@ -50,6 +50,35 @@ let t: Awaited<ReturnType<typeof world>>
 beforeEach(async () => { t = await world() })
 
 describe('a business that is not open', () => {
+  it('recovers a parked client-header failure in the background using that business token only', async () => {
+    const a = await t.make(A); t.attachMirror(a)
+    const va = await t.saveLocally(a, t.owner(A), bill('x'))
+    const b = await t.make(B); b.background = true
+    const vb = await t.saveLocally(b, t.owner(B), bill('x'))
+    const [entry] = await t.listOutbox(b)
+    await b.batch([{ store: 'outbox', put: [{ ...entry, status: 'failed', error: { key: 'clientMissing', params: {} } }] }])
+    await t.refreshOutboxState(b)
+    b.close()
+    expect(t.useDevices.getState().all[B]).toMatchObject({ pending: 0, failed: 1 })
+    handler = (path) => path === '/auth/token' ? { accessToken: 'tok-B' } : {}
+    expect(await t.sendOtherBusinesses()).toBe(1)
+    expect(calls.filter((c) => c.path === '/vouchers')).toMatchObject([{ body: { id: vb.id }, as: { id: B, token: 'tok-B' } }])
+    expect(t.useSync.getState().pendingIds).toEqual([va.id])
+    expect(t.useDevices.getState().all[B]).toMatchObject({ pending: 0, failed: 0 })
+  })
+
+  it('does not request a token or retry a background business with only genuine record refusals', async () => {
+    const b = await t.make(B); b.background = true
+    await t.saveLocally(b, t.owner(B), bill('x'))
+    const [entry] = await t.listOutbox(b)
+    await b.batch([{ store: 'outbox', put: [{ ...entry, status: 'failed', error: { key: 'duplicateNumber', params: {} } }] }])
+    await t.refreshOutboxState(b)
+    b.close()
+    expect(await t.sendOtherBusinesses()).toBe(0)
+    expect(calls).toEqual([])
+    expect(t.useDevices.getState().all[B]).toMatchObject({ pending: 0, failed: 1 })
+  })
+
   it('its waiting bills are sent with its own token and business id, not the open one\'s', async () => {
     const b = await t.make(B)
     await t.saveLocally(b, t.owner(B), bill('x'))

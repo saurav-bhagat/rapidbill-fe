@@ -146,7 +146,7 @@
       "sent_other": "{{count}} items sent to the server.",
       "refused_one": "The server did not accept {{count}} item. Open \"needs attention\" at the top.",
       "refused_other": "The server did not accept {{count}} items. Open \"needs attention\" at the top.",
-      "serverTrouble": "The server is having trouble. Your work is safe on this device and will be sent again shortly."
+      "serverTrouble": "The server is having trouble. Changes already saved on this device remain here. We will retry syncing automatically."
     },
     "done": {
       "retry": "Will be sent again now.",

@@ -79,6 +79,38 @@ describe('api()', () => {
     expect(seen['X-Business-Id']).toBe('biz-2')
   })
 
+  it('keeps the web and business headers when a party save retries after token renewal', async () => {
+    const { api, tokens } = await import('./client')
+    tokens.set(session(1))
+    const writes: { headers: Headers; body: unknown }[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: URL | string, init?: RequestInit) => {
+      if (String(input).endsWith('/auth/refresh')) return json(200, session(2))
+      writes.push({ headers: new Headers(init?.headers), body: init?.body })
+      return writes.length === 1 ? json(401, { key: 'sessionExpired' }) : json(201, { id: 'party-1' })
+    }))
+    await expect(api('/parties', { method: 'POST', body: { id: 'party-1', name: 'Test party' } })).resolves.toEqual({ id: 'party-1' })
+    expect(writes).toHaveLength(2)
+    expect(writes.map((r) => r.headers.get('X-Client'))).toEqual(['web', 'web'])
+    expect(writes.map((r) => r.headers.get('X-Business-Id'))).toEqual(['w', 'w'])
+    expect(writes.map((r) => r.headers.get('Authorization'))).toEqual(['Bearer at1', 'Bearer at2'])
+    expect(writes[1]!.body).toBe(writes[0]!.body)
+  })
+
+  it('identifies a background party save as web without changing the open business', async () => {
+    const { api, tokens } = await import('./client')
+    tokens.set(session(1))
+    let headers = new Headers()
+    vi.stubGlobal('fetch', vi.fn(async (_input: URL | string, init?: RequestInit) => {
+      headers = new Headers(init?.headers)
+      return json(201, {})
+    }))
+    await api('/parties', { method: 'POST', body: { id: 'party-2', name: 'Background party' }, as: { id: 'other', token: 'other-token' } })
+    expect(headers.get('X-Client')).toBe('web')
+    expect(headers.get('X-Business-Id')).toBe('other')
+    expect(headers.get('Authorization')).toBe('Bearer other-token')
+    expect(tokens.businessId()).toBe('w')
+  })
+
   it('signs the user out when the refresh token is rejected', async () => {
     const { api, tokens } = await import('./client')
     tokens.set({ ...session(1), accessTokenExpiresAt: new Date(Date.now() - 1000).toISOString() })

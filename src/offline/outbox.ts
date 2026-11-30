@@ -161,7 +161,7 @@ export function saveLocally(m: Mirror, owner: BillingOwner, input: VoucherInput 
 }
 
 /** Errors that mean "try again later", not "the server refused this bill". */
-const TEMPORARY: ErrorKey[] = ['networkError', 'serverError', 'rateLimited', 'sessionExpired', 'authRequired']
+const TEMPORARY: ErrorKey[] = ['networkError', 'serverError', 'rateLimited', 'sessionExpired', 'authRequired', 'clientMissing']
 
 export const FLUSH_LOCK = 'rapidbill-outbox-flush'
 /** One send lock per business: the open business and the background sender never send the same business's queue at once, but different businesses do not wait for each other. */
@@ -222,6 +222,12 @@ async function send(e: OutboxEntry, as?: AsBusiness): Promise<void> {
  * The send lock is taken one entry at a time, so changing a waiting bill never has to wait for the whole queue.
  */
 export async function flushOutbox(m: Mirror, as?: AsBusiness): Promise<{ sent: number; unreachable: boolean; why?: ErrorKey }> {
+  // Older versions parked these as invalid records. It is a client configuration
+  // problem, not a refusal of the data: retry with the original IDs and order.
+  await exclusive(flushLock(m), async () => {
+    const blocked = (await listOutbox(m)).filter((e) => e.status === 'failed' && e.error?.key === 'clientMissing')
+    if (blocked.length) await m.batch([{ store: 'outbox', put: blocked.map((e) => ({ ...e, status: 'pending', error: undefined })) }])
+  })
   let sent = 0
   let unreachable = false
   let why: ErrorKey | undefined

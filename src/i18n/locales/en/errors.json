@@ -90,7 +90,7 @@
   "planUnknown": "That plan does not exist.",
   "businessMismatch": "This screen is showing a different business than the one you are signed in to. Reload to continue.",
   "notAMember": "You no longer have access to this business.",
-  "clientMissing": "This version could not identify itself to the server. Please update.",
+  "clientMissing": "This page could not identify itself to the server. Reload it and try again. If this continues, contact support. Do not clear site data.",
   "ownerOnly": "Only the owner of this business can do this.",
   "noBusiness": "This account has no business yet.",
   "businessLimit": "You can have up to {{n}} businesses on one plan. Contact us if you need more.",
