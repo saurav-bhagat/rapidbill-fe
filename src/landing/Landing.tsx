@@ -10,7 +10,8 @@ const start = () => go('/signup')
 const login = () => go('/login')
 const wa = (msg: string) => `${supportWhatsApp}?text=${encodeURIComponent(msg)}`
 
-const NAV = [['Features', 'features'], ['How it works', 'how'], ['Pricing', 'pricing'], ['FAQ', 'faq'], ['Contact', 'contact']] as const
+const pageUrl = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, '')
+const NAV = [['Features', '#features'], ['How it works', '#how'], ['Pricing', '/pricing/'], ['Guides', '/guides/'], ['Contact', '#contact']] as const
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 function Logo({ light = false }: { light?: boolean }) {
@@ -36,17 +37,17 @@ function Header() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="RapidBill home"><Logo /></button>
         <nav className="hidden items-center gap-8 lg:flex">
-          {NAV.map(([l, id]) => <button key={id} onClick={() => jump(id)} className="text-[15px] font-medium text-ink-600 hover:text-primary">{l}</button>)}
+          {NAV.map(([l, path]) => <a key={path} href={path.startsWith('#') ? path : pageUrl(path)} className="text-[15px] font-medium text-ink-600 hover:text-primary">{l}</a>)}
         </nav>
         <div className="flex items-center gap-2">
           <button onClick={login} className="hidden h-11 rounded-xl px-4 text-[15px] font-medium text-ink-900 hover:bg-sunken sm:block">Log in</button>
           <Cta>Start Free</Cta>
-          <button className="grid h-11 w-11 place-items-center rounded-xl hover:bg-sunken lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X size={22} /> : <Menu size={22} />}</button>
+          <button className="grid h-11 w-11 place-items-center rounded-xl hover:bg-sunken lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>{open ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </div>
       {open && (
         <div className="border-t border-line bg-white px-5 py-3 lg:hidden">
-          {NAV.map(([l, id]) => <button key={id} onClick={() => { setOpen(false); jump(id) }} className="block w-full py-3 text-left text-base font-medium">{l}</button>)}
+          {NAV.map(([l, path]) => <a key={path} href={path.startsWith('#') ? path : pageUrl(path)} onClick={() => setOpen(false)} className="block w-full py-3 text-left text-base font-medium">{l}</a>)}
           <button onClick={login} className="block w-full py-3 text-left text-base font-medium text-primary">Log in</button>
         </div>
       )}
@@ -61,24 +62,24 @@ function Hero() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-20">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white px-4 py-1.5 text-sm font-medium text-primary shadow-sm"><BadgeCheck size={16} />Made for shops in India · GST ready</span>
-          <span className="ml-2 inline-flex items-center gap-2 rounded-full bg-ok px-4 py-1.5 text-sm font-medium text-white shadow-sm"><WifiOff size={15} />Works offline</span>
           <h1 className="mt-6 text-[clamp(2.4rem,5.4vw,4rem)] font-medium leading-[1.05] tracking-tight text-ink-900">
-            Best Billing Software<br />for <span className="text-primary">Small Business</span>
+            Simple billing.<br /><span className="text-primary">More time for business.</span>
           </h1>
           <p className="mt-6 max-w-xl text-[clamp(1.05rem,1.6vw,1.3rem)] leading-relaxed text-ink-600">
-            Still using paper bills? Make GST bills in seconds, keep track of your stock, and bill from anywhere using your phone. Even when the internet is down.
+            Create GST bills, keep track of stock and manage your customers. Bring your item list or start with one item, on your phone or computer.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <Cta big>Start Free</Cta>
             <button onClick={() => jump('how')} className="h-14 rounded-xl border border-line bg-white px-7 text-lg font-medium text-ink-900 hover:border-primary hover:text-primary">See how it works</button>
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-medium text-ink-600">
-            {['15 days free', 'No card needed', 'Set up in 2 minutes'].map((x) => <li key={x} className="flex items-center gap-1.5"><Check size={17} className="text-ok" strokeWidth={3} />{x}</li>)}
+            {['15 days free', 'No card needed', 'Help when you need it'].map((x) => <li key={x} className="flex items-center gap-1.5"><Check size={17} className="text-ok" strokeWidth={3} />{x}</li>)}
           </ul>
         </div>
         <div className="relative pb-10 sm:pr-10">
           <DashboardMock />
           <PhoneMock className="absolute -bottom-2 right-0 hidden rotate-3 sm:block" />
+          <p className="mt-5 text-center text-xs text-ink-400">Illustrative preview · See actual screens on our feature pages</p>
         </div>
       </div>
     </section>
@@ -89,7 +90,7 @@ function Proof() {
   return (
     <section className="border-y border-line bg-white">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-5 py-8 text-center md:grid-cols-4">
-        {[['GST', 'Tax invoices ready'], ['Offline', 'Bill even with no internet'], ['Phone + PC', 'One account, all devices'], ['15 days', 'Free to try']].map(([a, b]) => (
+        {[['GST', 'Tax invoices ready'], ['Stock', 'Updates when you bill'], ['Phone + PC', 'Choose your platform'], ['15 days', 'Free to try']].map(([a, b]) => (
           <div key={a}><div className="text-2xl font-medium text-primary">{a}</div><div className="mt-0.5 text-[15px] text-ink-600">{b}</div></div>
         ))}
       </div>
@@ -109,17 +110,17 @@ function Title({ kicker, title, sub }: { kicker: string; title: string; sub?: st
 
 function Offline() {
   const pts = [
-    ['No internet? No problem.', 'Keep making bills when the network is slow or gone. Nothing stops.'],
-    ['Saved on your device', 'Every bill is stored safely on your phone or computer the moment you save it.'],
-    ['Syncs by itself', 'When the internet is back, everything goes to the cloud on its own. No button to press.'],
+    ['Prepare while online', 'Sign in and load your business data on the web app before you need to work offline.'],
+    ['Keep billing on web', 'Use locally available items and parties. Pending changes are stored on that browser.'],
+    ['Reconnect and sync', 'The web app syncs pending changes when connectivity returns. Check sync status before switching devices.'],
   ]
   return (
     <section className="bg-gradient-to-br from-primary-soft via-section to-nav py-20 text-heading md:py-28">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium"><WifiOff size={16} />Works offline</span>
-          <h2 className="mt-5 text-[clamp(2rem,4vw,3.1rem)] font-medium leading-tight tracking-tight">Internet down?<br />Your shop keeps running.</h2>
-          <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-600">Power cuts, weak network, shop in a basement or a market. Customers will not wait. With RapidBill you never have to say, “system is down”.</p>
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium"><WifiOff size={16} />Offline billing on web</span>
+          <h2 className="mt-5 text-[clamp(2rem,4vw,3.1rem)] font-medium leading-tight tracking-tight">Keep billing through<br />a connection break.</h2>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-600">The web app can work with data already on your device after online setup. The native mobile app currently needs internet for server-backed records and saving bills.</p>
           <div className="mt-8"><Cta light big>Start Free</Cta></div>
         </div>
         <div className="space-y-4">
@@ -137,7 +138,7 @@ function Offline() {
 
 function PaperVsApp() {
   const paper = ['Bills get lost or torn', 'Totals go wrong, tax is a headache', 'Hours spent at month end', 'You never know what is in stock']
-  const app = ['Every bill saved safely, find it in seconds', 'Totals and GST are always right', 'Sales and tax report ready any time', 'Stock goes down by itself when you bill']
+  const app = ['Find saved bills in your register', 'Review calculated totals and GST', 'Review sales and tax reports', 'Stock updates when you save a bill']
   return (
     <section className="bg-white py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5">
@@ -158,23 +159,23 @@ function PaperVsApp() {
 }
 
 const FEATURES = [
-  { i: FileText, t: 'GST bills in seconds', d: 'Make tax invoices and challans with GST worked out for you. Print them neat and ready to hand over.' },
+  { i: FileText, t: 'GST billing', d: 'Create tax invoices and challans. Review the totals, then save and print.', href: '/gst-billing-software/' },
   { i: Smartphone, t: 'Bill from anywhere', d: 'Use your phone, tablet or computer. Make a bill at the counter, at the godown, or at the customer’s shop.' },
-  { i: WifiOff, t: 'Works offline', d: 'Network gone? Keep billing. Everything saves on your device and syncs by itself when you are back online.' },
-  { i: Boxes, t: 'Stock that updates itself', d: 'Every bill reduces your stock. See what is running low before you run out.' },
+  { i: WifiOff, t: 'Offline billing on web', d: 'After online setup, work with data on your browser and sync when the connection returns.' },
+  { i: Boxes, t: 'Inventory management', d: 'Track items, prices and stock. See what is running low before you run out.', href: '/inventory-management/' },
   { i: Keyboard, t: 'Super fast billing', d: 'Type a few letters, pick the item, press Enter. Built so a whole bill takes a few seconds.' },
-  { i: Users, t: 'Customers and suppliers', d: 'Keep all your parties in one place. Bring your old list from Excel in one go.' },
+  { i: Users, t: 'Customers and parties', d: 'Keep customer details and balances together. Review a spreadsheet before importing parties.' },
   { i: Printer, t: 'Print in English or Hindi', d: 'Bills your customers can read easily, in the language they like.' },
   { i: FileSpreadsheet, t: 'Reports and backup', d: 'See today’s sales and monthly tax at a glance. Download your data any time. It is always yours.' },
 ]
 
 function Answer() {
-  const points = ['Make a GST bill in seconds: type a few letters, press Enter', 'Works offline, and syncs by itself when the internet is back', 'Stock goes down on every bill, so you know what to reorder', 'Bill from your phone, tablet or computer with one account', 'Print in English or Hindi, and get help on call or WhatsApp']
+  const points = ['Find items and review GST before saving', 'Import item lists from supported spreadsheets', 'Stock updates when you save a sale', 'Choose mobile, desktop or combined access', 'Print in English or Hindi, with help on call or WhatsApp']
   return (
     <section className="bg-white py-14 md:py-20">
       <div className="mx-auto max-w-4xl px-5">
-        <h2 className="text-[clamp(1.6rem,3vw,2.3rem)] font-medium leading-tight tracking-tight">RapidBill is the easiest and best billing software for small business and shops in India</h2>
-        <p className="mt-4 text-lg leading-relaxed text-ink-600">RapidBill is GST billing and stock software made for shopkeepers, traders and small businesses: grocery, pharmacy, electrical, hardware, furniture and more. It is the easiest way to make bills, keep stock and know who owes you, with nothing to learn and no per-bill charges. Try it free for 15 days.</p>
+        <h2 className="text-[clamp(1.6rem,3vw,2.3rem)] font-medium leading-tight tracking-tight">Your billing, stock and customers in one place.</h2>
+        <p className="mt-4 text-lg leading-relaxed text-ink-600">RapidBill helps shops, traders and small businesses in India manage everyday sales. Start with a bill, then build your item catalogue and customer list as you go.</p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {points.map((x) => <li key={x} className="flex items-start gap-3 text-[16px]"><Check size={18} className="mt-1 shrink-0 text-ok" strokeWidth={3} />{x}</li>)}
         </ul>
@@ -187,13 +188,14 @@ function Features() {
   return (
     <section id="features" className="scroll-mt-16 bg-paper py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5">
-        <Title kicker="Features" title="Everything you need to run your shop" sub="Simple to learn. No training needed." />
+        <Title kicker="Features" title="Built around your daily work" sub="Explore the workflows, actual screens and what each feature includes." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => (
             <div key={f.t} className="group rounded-2xl border border-line/80 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-float">
               <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-heading"><f.i size={24} /></div>
               <h3 className="mt-5 text-lg font-medium">{f.t}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-600">{f.d}</p>
+              {f.href && <a href={pageUrl(f.href)} className="mt-4 inline-block text-sm font-medium text-primary hover:underline">Explore {f.t === 'GST billing' ? f.t : f.t.toLowerCase()} →</a>}
             </div>
           ))}
         </div>
@@ -223,7 +225,7 @@ function Showcase() {
 
 function How() {
   const steps = [
-    ['1', 'Sign up free', 'Tell us your shop name. It takes two minutes. No card needed.'],
+    ['1', 'Sign up free', 'Add your business details. No card needed.'],
     ['2', 'Add items and customers', 'Type them in, or bring your list from Excel.'],
     ['3', 'Start billing', 'Make your first GST bill and print or share it.'],
   ]
@@ -241,46 +243,36 @@ function How() {
             </div>
           ))}
         </div>
+        <p className="mt-10 text-center text-[15px] text-ink-600">Moving from TallyPrime, Marg or Vyapar? <a href={pageUrl('/guides/')} className="font-medium text-primary hover:underline">Follow an import guide →</a></p>
       </div>
     </section>
   )
 }
 
 function Pricing() {
-  const inc = ['Unlimited bills, items and parties', 'Works offline', 'GST invoices and stock tracking', 'Hindi and English', 'Support on call and WhatsApp', 'All new updates, free']
-  const off = (y: { price: number; was: number }) => Math.round((1 - y.price / y.was) * 100)
   const money = (n: number) => `₹${n.toLocaleString('en-IN')}`
   return (
     <section id="pricing" className="scroll-mt-16 bg-paper py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5">
         <Title kicker="Pricing" title="Simple prices. No per-bill charges." sub="Try everything free for 15 days. Pay only if you like it." />
-        <div className="mb-8 flex justify-center"><span className="rounded-full bg-offer px-5 py-2 text-sm font-medium text-white shadow-md">Early Bird offer: save up to 46% today</span></div>
         <div className="grid gap-6 md:grid-cols-3">
           {plansData.map((p) => {
             const pop = p.id === 'BOTH'
             return (
               <div key={p.id} className={`relative rounded-3xl bg-white p-7 shadow-card ${pop ? 'border-2 border-primary' : 'border border-line'}`}>
-                {pop && <span className="absolute -top-3.5 left-7 rounded-full bg-primary px-4 py-1 text-xs font-medium uppercase tracking-wide text-white">Best value</span>}
                 <div className="text-xl font-medium">{p.name}</div>
                 <div className="text-[15px] text-ink-600">{p.for}</div>
                 <div className="mt-5 flex items-end gap-2">
                   <span className="text-4xl font-medium tracking-tight">{money(p.y1.price)}</span>
                   <span className="mb-1 text-ink-600">a year</span>
-                  <span className="mb-1.5 text-base text-ink-400 line-through">{money(p.y1.was)}</span>
                 </div>
-                <div className="mt-3 rounded-xl bg-primary-soft/60 px-4 py-3 text-[15px]">
-                  <span className="font-medium">3 years: {money(p.y3.price)}</span>
-                  <span className="text-ink-600"> · about {money(Math.round(p.y3.price / 3))} a year · {off(p.y3)}% off</span>
-                </div>
-                <div className="mt-2 text-sm text-ink-600">+ 18% GST. GST invoice included.</div>
+                <div className="mt-2 text-sm text-ink-600">+ 18% GST where applicable.</div>
                 <p className="mt-3 text-[15px] text-ink-600">{p.where}</p>
-                <ul className="my-6 space-y-2.5">{inc.map((x) => <li key={x} className="flex items-center gap-3 text-[15px]"><Check size={17} className="shrink-0 text-ok" strokeWidth={3} />{x}</li>)}</ul>
-                <button onClick={start} className={`h-12 w-full rounded-xl text-base font-medium transition ${pop ? 'bg-primary text-white hover:bg-primary-hover' : 'border border-primary text-primary hover:bg-primary-soft'}`}>Start 15-day free trial</button>
               </div>
             )
           })}
         </div>
-        <p className="mt-6 text-center text-[15px] text-ink-600">You pay from inside the app, after your free trial. No card needed to start.</p>
+        <p className="mt-7 text-center"><a href={pageUrl('/pricing/')} className="text-[15px] font-medium text-primary hover:underline">Compare plans, 3-year prices and platform access →</a></p>
       </div>
     </section>
   )
@@ -349,10 +341,10 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
         <div><Logo /><p className="mt-3 text-sm">Billing and stock software for small business in India.</p></div>
         <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-[15px]">
-          {NAV.map(([l, id]) => <button key={id} onClick={() => jump(id)} className="hover:text-heading">{l}</button>)}
+          {[['GST billing', '/gst-billing-software/'], ['Inventory', '/inventory-management/'], ['Pricing', '/pricing/'], ['Guides', '/guides/']].map(([label, path]) => <a key={path} href={pageUrl(path)} className="hover:text-heading">{label}</a>)}
           <button onClick={login} className="hover:text-heading">Log in</button>
-          <a href="/support.html" className="hover:text-heading">Support</a>
-          <a href="/privacy.html" className="hover:text-heading">Privacy</a>
+          <a href={pageUrl('/support.html')} className="hover:text-heading">Support</a>
+          <a href={pageUrl('/privacy.html')} className="hover:text-heading">Privacy</a>
         </div>
         <div className="flex items-center gap-2 text-sm"><ShieldCheck size={16} />Your data stays yours</div>
       </div>

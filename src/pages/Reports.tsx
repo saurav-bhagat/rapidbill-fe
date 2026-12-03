@@ -118,7 +118,7 @@ export function Reports() {
           )}
           <section className="rounded-xl border border-line/70 bg-surface p-4 shadow-card">
             <h2 className="mb-3 text-base font-medium">{t('summary.title')}</h2>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+            <div className="report-metrics grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
               {([['taxable', o.taxable], ['cgst', o.cgst], ['sgst', o.sgst], ['igst', o.igst], ['tax', o.cgst + o.sgst + o.igst], ['nil', data.gstr3b.nil]] as const).map(([k, v]) => (
                 <div key={k} className="rounded border border-line bg-section px-3 py-3"><div className="text-sm text-ink-600">{t(`summary.${k}`)}</div><div className="num text-lg font-medium">{formatINR(v)}</div></div>
               ))}

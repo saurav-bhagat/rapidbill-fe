@@ -83,7 +83,8 @@
     "currentStock": "Current stock",
     "lowStockThreshold": "Low stock alert",
     "altUnit": "Also sold in (unit)",
-    "altPer": "How many per 1 item unit"
+    "altPer": "How many per 1 item unit",
+    "priceInclTax": "Sale rate includes GST (Y/N)"
   },
   "lbl": {
     "mrp": "MRP",
@@ -118,6 +119,7 @@
     "rateZero": "No sale rate and no MRP, rate is 0",
     "gstMissing": "GST % missing, using 18%",
     "altPer": "\"{{value}}\" needs a number for how many make one of the item's unit, other unit ignored",
-    "altSame": "{{value}} is already the item's unit, other unit ignored"
+    "altSame": "{{value}} is already the item's unit, other unit ignored",
+    "yesNo": "\"{{value}}\" is not Y or N, sale rate taken as before GST"
   }
 }

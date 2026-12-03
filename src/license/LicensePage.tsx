@@ -171,7 +171,7 @@ function LicenseContent() {
       {/* Plan cards */}
       <TermToggle years={years} onChange={setYears} saves={threeYearSavingPercent(plans.plans, 'BOTH')} />
       {creditsAvailable > 0 && <CreditsToggle available={creditsAvailable} on={useCredits} onChange={setUseCredits} />}
-      <div className="grid items-stretch gap-5 xl:grid-cols-3">
+      <div className="adaptive-three grid items-stretch gap-5 xl:grid-cols-3">
         {cards.map((p) => <PlanCard key={p.id} plan={p} plans={plans} credits={creditsOn} active={lic?.status === 'ACTIVE'} busy={busy === p.id} disabled={!canPay || !!busy || upgrading || !!test || !!pending} onBuy={() => void buy(p)} />)}
       </div>
 

@@ -1,39 +1,19 @@
 # RapidBill welcomes search and AI answer engines on the public pages. The app itself is behind sign-in.
+# One shared group keeps the API exclusion consistent for named crawlers and all other bots.
+# These discovery rules do not replace authentication or authorize access to private records.
 User-agent: *
-Allow: /
-Disallow: /api/
-
 User-agent: GPTBot
-Allow: /
-
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Claude-SearchBot
-Allow: /
-
 User-agent: Claude-User
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Perplexity-User
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: Applebot-Extended
-Allow: /
-
 User-agent: Bingbot
 Allow: /
+Disallow: /api/
 
 Sitemap: https://therapidbill.in/sitemap.xml

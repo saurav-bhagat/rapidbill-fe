@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
+import { PUBLIC_PAGES, pricingOffers } from '../src/marketing/site'
 
 /**
  * Search and answer engines (Google, ChatGPT, Perplexity, Claude and others) often read the raw HTML without running JavaScript.
@@ -16,8 +17,10 @@ interface Faq { q: string; a: string }
 interface Plan { id: string; name: string; y1: { price: number }; y3: { price: number } }
 
 export function seoHtml(): Plugin {
+  let base = '/'
   return {
     name: 'rapidbill-seo-html',
+    configResolved(config) { base = config.base },
     transformIndexHtml(html) {
       const faq = read<Faq[]>('faq.json')
       const plans = read<Plan[]>('plans.json')
@@ -31,21 +34,22 @@ export function seoHtml(): Plugin {
         ld({
           '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'RapidBill', url: SITE,
           applicationCategory: 'BusinessApplication', operatingSystem: 'Web, iOS, Android',
-          description: 'RapidBill is the easiest GST billing and stock software for small businesses and shops in India. Make GST bills in seconds, track stock, and keep billing offline.',
+          description: 'RapidBill is GST billing and inventory software for small businesses in India. Create bills, manage stock and customers, and print invoices. Choose web or mobile access.',
           offers: {
             '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length,
-            offers: plans.flatMap((p) => [[p.y1.price, '1 year'], [p.y3.price, '3 years']].map(([price, term]) => ({ '@type': 'Offer', name: `${p.name}, ${term}`, price, priceCurrency: 'INR' }))),
+            offers: pricingOffers(),
           },
-          featureList: ['GST invoices with CGST, SGST and IGST', 'Works offline and syncs automatically', 'Stock updates with every bill', 'Mobile app and web app', 'Bills in English and Hindi', 'Import from Excel or CSV', 'Several businesses in one account'],
+          featureList: ['GST invoices with CGST, SGST and IGST', 'Web offline billing after initial online setup', 'Stock updates with saved bills', 'Mobile app and web app', 'Bills in English and Hindi', 'Import from Excel or CSV', 'Multiple businesses subject to account limits'],
         }),
         ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }),
       ].join('\n    ')
       const body = `<noscript>
-      <h1>RapidBill: the easiest and best billing software for small business and shops in India</h1>
-      <p>RapidBill is GST billing and stock software for shopkeepers, traders and small businesses. Make GST bills in seconds, keep track of stock, bill from your phone or computer, and keep working when the internet is down. Free for 15 days, no card needed.</p>
+      <h1>RapidBill: GST billing and inventory for small businesses in India</h1>
+      <p>Create bills, track stock and manage customers on your phone or computer with an appropriate plan. Web offline billing needs initial online setup and locally available data. The native mobile app needs a connection to save bills. Free for 15 days, no card needed.</p>
+      <nav aria-label="Product and guides"><ul>${PUBLIC_PAGES.map(p => `<li><a href="${base}${p.path.slice(1)}">${esc(p.title)}</a></li>`).join('')}</ul></nav>
       <h2>Frequently asked questions</h2>
       ${faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n      ')}
-      <p><a href="/privacy.html">Privacy Policy</a> · <a href="/support.html">Support</a> · Call or WhatsApp +91 87893 30638</p>
+      <p><a href="${base}privacy.html">Privacy Policy</a> · <a href="${base}support.html">Support</a> · Call or WhatsApp +91 87893 30638</p>
     </noscript>`
       return html.replace('<!--seo-head-->', head).replace('<!--seo-body-->', body)
     },

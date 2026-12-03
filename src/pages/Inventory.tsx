@@ -1,3 +1,4 @@
+import { ResponsiveGroup } from '@/components/ui/ResponsiveGroup'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Download, Plus, Upload, X } from 'lucide-react'
@@ -119,9 +120,10 @@ export function Inventory() {
   if (loadError && !loaded) return <LoadFailed error={loadError} onRetry={reload} />
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="data-page flex h-full flex-col gap-3">
       <div className="page-toolbar">
         <SearchInput value={query} onChange={setQuery} inputRef={searchRef} placeholder={t('page.searchPlaceholder')} onEnterResults={focusTable} />
+        <ResponsiveGroup inline label={t('responsive.filters', { ns: 'common' })} count={Number(!!category) + Number(stockF !== 'all')}>
         <Select value={category} onChange={(e) => setCategory(e.target.value)} className="!w-44" aria-label={t('page.category')}>
           <option value="">{t('page.allCategories')}</option>
           {categories.map((c) => <option key={c}>{c}</option>)}
@@ -129,10 +131,14 @@ export function Inventory() {
         <Select value={stockF} onChange={(e) => setStockF(e.target.value as StockFilter)} className="!w-36" aria-label={t('page.stockLevel')}>
           <option value="all">{t('page.filterAll')}</option><option value="low">{t('page.filterLow')}</option><option value="out">{t('page.filterOut')}</option>
         </Select>
+        {(category || stockF !== 'all') && <button type="button" className="compact-filter-clear text-sm text-primary underline" onClick={() => { setCategory(''); setStockF('all') }}>{t('responsive.clearFilters', { ns: 'common' })}</button>}
+        </ResponsiveGroup>
         <div className="ml-auto flex max-w-full flex-wrap gap-2">
           <Button icon={<Upload size={14} />} hotkey="i" disabled={!canWrite || !loaded} onClick={() => setPanel('import')}>{t('page.import')}</Button>
+          <ResponsiveGroup label={t('responsive.export', { ns: 'common' })}>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('xlsx')}>.xlsx</Button>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('csv')}>.csv</Button>
+          </ResponsiveGroup>
           <Button variant="primary" icon={<Plus size={14} />} hotkey="n" disabled={!canWrite} onClick={openNew}>{t('page.newItem')}</Button>
         </div>
       </div>
@@ -158,7 +164,7 @@ export function Inventory() {
         onSort={(key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))}
         empty={items.length === 0 ? t('page.emptyNone') : t('page.emptyFiltered')}
       />
-      <p className="text-sm text-ink-400">{t('page.hints')}</p>
+      <p className="keyboard-hint text-sm text-ink-400">{t('page.hints')}</p>
 
       <ImportWizard open={panel === 'import'} items={items} onClose={() => setPanel(null)} onDone={(r) => { setImportResult(r); setPanel(null); refresh() }} />
       <MovementsDrawer item={selected} open={panel === 'movements'} version={version} onClose={() => setPanel(null)} onEdit={() => openEdit(selected)} onAdjust={() => setPanel('adjust')} />

@@ -151,3 +151,19 @@ describe('invoice footer settings and challans', () => {
     expect(JSON.stringify(v)).toBe(before)
   })
 })
+
+
+describe('optional invoice rate column', () => {
+  it.each(['A4', 'A5'] as const)('hides Rate on %s without changing quantities, totals or stored values', (paper) => {
+    const v = voucher()
+    const before = JSON.stringify(v)
+    const draw = (rate?: boolean) => renderToStaticMarkup(createElement(InvoiceView, { voucher: v, settings: { ...settings, invoiceFields: { rate } }, paper }))
+    expect(draw()).toContain('>Rate<')
+    expect(draw(true)).toContain('>Rate<')
+    const hidden = draw(false)
+    expect(hidden).not.toContain('>Rate<')
+    expect(hidden).toContain('Paracetamol')
+    expect(hidden).toContain(formatAmount(v.totals.grandTotal))
+    expect(JSON.stringify(v)).toBe(before)
+  })
+})

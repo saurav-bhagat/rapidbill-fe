@@ -99,7 +99,7 @@ export function VirtualTable<T>({ columns, rows, rowKey, selectedId, onSelect, o
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       onKeyDown={onKeyDown}
       onFocus={() => { if (selIndex < 0 && rows.length) move(0) }}
-      className="min-h-0 flex-1 overflow-auto rounded-md border border-line bg-surface focus-visible:outline-offset-0"
+      className="data-table min-h-0 flex-1 overflow-auto rounded-md border border-line bg-surface focus-visible:outline-offset-0"
     >
       <table role="presentation" className="w-full border-collapse text-base" style={{ tableLayout: 'fixed', minWidth: minW }}>
         <thead role="rowgroup">

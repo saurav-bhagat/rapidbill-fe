@@ -21,6 +21,7 @@
   --surface: 255 255 255;
   --sunken: 234 242 252;
   --line: 218 228 240;
+  --invoice-ink: 0 0 0;
   --ink-900: 74 89 108;
   --ink-600: 82 101 123;
   --ink-400: 94 111 132;
@@ -75,6 +76,99 @@
   }
   @screen xl {
     .metric-tile:nth-child(n+2) { border-top: 0; border-left: 1px solid rgb(var(--line)); }
+  }
+}
+
+/* Respond to usable workspace width, including the space occupied by navigation. */
+@media screen {
+  .sidebar-dimmer { display: none; }
+  .app-workspace { container: workspace / inline-size; }
+  .responsive-group, .responsive-group-content { display: contents; }
+  .responsive-group-trigger, .compact-filter-clear { display: none; }
+  .app-shell[data-compact='true'] .app-canvas { padding: 12px; }
+  .app-shell[data-compact='true'] .app-sidebar nav { padding-block: 4px; }
+  .app-shell[data-compact='true'] .app-sidebar nav a { height: 36px; }
+
+  @container workspace (max-width: 80rem) {
+    .app-topbar { flex-wrap: wrap; gap: 8px; padding-inline: 12px; }
+    .topbar-identity { flex: 1; min-width: min(16rem, 100%); gap: 8px; }
+    .topbar-identity h1 { flex-shrink: 0; font-size: 1rem; }
+    .business-chip { min-width: 0; max-width: 13rem; }
+    .topbar-controls { flex-shrink: 0; max-width: 100%; gap: 6px; }
+    .topbar-sync { max-width: 100%; flex-wrap: wrap; }
+    .topbar-sync > :is(button, span) { height: auto; min-height: 2.25rem; }
+    .topbar-controls .account-name, .topbar-new { display: none; }
+    .responsive-group { display: block; position: relative; }
+    .responsive-group-trigger { display: inline-flex; }
+    .responsive-group-content { display: none; }
+    .responsive-group[data-open='true'] > .responsive-group-content {
+      display: flex; flex-wrap: wrap; gap: 8px; position: absolute; z-index: 35;
+      top: calc(100% + 6px); right: 0; width: max-content; max-width: min(22rem, calc(100vw - 6rem));
+      padding: 12px; border: 1px solid rgb(var(--line)); border-radius: 10px;
+      background: rgb(var(--surface)); box-shadow: 0 8px 24px rgb(var(--heading) / .16);
+    }
+    .summary-strip .responsive-group[data-open='true'] > .responsive-group-content { left: 0; right: auto; flex-direction: column; }
+    .responsive-group-inline { display: contents; }
+    .responsive-group-inline[data-open='true'] > .responsive-group-content {
+      position: static; order: 10; flex: 1 0 100%; width: 100%; max-width: 100%; box-shadow: none; background: rgb(var(--section));
+    }
+    .compact-filter-clear { display: inline; }
+    .page-toolbar { padding: 8px; }
+    .party-options { width: 100%; }
+    .billing-page > .sticky { margin-inline: 0; padding-inline: 0; }
+    .page-toolbar .toolbar-search { flex: 1 1 12rem; width: auto; max-width: 20rem; min-width: 8rem; }
+    .page-toolbar .responsive-group-content select { max-width: 100%; }
+    .summary-strip { padding: 8px 12px; }
+    .summary-strip kbd, .page-toolbar kbd, .billing-totals kbd { display: none; }
+    .keyboard-hint { display: none; }
+    .data-page { gap: 8px; min-height: 20rem; }
+    .data-table { min-height: 10rem; }
+    .data-table td, .data-table th { padding-inline: 8px; }
+    .app-canvas .metric-tile { padding: 14px; }
+    .app-canvas .report-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @container workspace (max-width: 62rem) {
+    .topbar-identity { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .topbar-identity h1 { font-size: 1rem; }
+    .business-chip { max-width: 100%; font-size: .75rem; }
+    .app-canvas .settings-section { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .app-canvas .adaptive-three, .app-canvas .adaptive-two { grid-template-columns: minmax(0, 1fr); }
+    .app-canvas .adaptive-three > *, .app-canvas .adaptive-two > * { grid-column: auto; }
+    .app-canvas .invoice-designer-grid { grid-template-columns: minmax(0, 1fr); }
+    .app-canvas .invoice-pane-switch { display: block; }
+    .app-canvas .invoice-settings-pane, .app-canvas .invoice-preview-pane { display: none; position: static; }
+    .app-canvas .invoice-settings-pane.pane-active, .app-canvas .invoice-preview-pane.pane-active { display: block; }
+    .app-canvas .metric-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .app-canvas .metric-tile:nth-child(n+3) { border-top: 1px solid rgb(var(--line)); }
+    .app-canvas .metric-tile:nth-child(odd) { border-left: 0; }
+  }
+  @container workspace (max-width: 40rem) {
+    .app-topbar { flex-wrap: wrap; }
+    .topbar-identity { flex-basis: 100%; }
+    .topbar-controls { width: 100%; justify-content: flex-end; }
+    .page-toolbar > .ml-auto { margin-left: 0; }
+    .summary-strip > .ml-auto { margin-left: 0; flex-basis: 100%; }
+    .app-canvas .settings-fields { grid-template-columns: minmax(0, 1fr); }
+    .app-canvas .settings-fields > * { grid-column: 1 / -1; }
+    .app-canvas .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .segmented-control { max-width: 100%; height: auto; min-height: 2rem; overflow-x: auto; }
+    .segmented-control > button { flex-shrink: 0; min-height: 2rem; white-space: nowrap; }
+    .settings-save-bar { gap: 8px; padding: 8px; }
+    .settings-save-bar > [role="status"] { flex-basis: 100%; }
+    .settings-save-bar kbd { display: none; }
+    .billing-page { height: auto; min-height: 100%; }
+    .billing-page > .billing-grid { flex: none; height: max(240px, 45dvh); }
+    .billing-page > .sticky { position: static; }
+    .billing-totals > div { gap: 8px; }
+  }
+  @media (max-width: 767px) {
+    .app-sidebar[data-collapsed="false"] { position: fixed; inset: 0 auto 0 0; z-index: 30; }
+    .sidebar-dimmer { display: block; position: fixed; inset: 0; z-index: 29; background: rgb(var(--ink-900) / .3); }
+  }
+  @media (max-width: 600px) {
+    .ui-button { max-width: 100%; white-space: normal; height: auto; min-height: 2.25rem; padding-block: 6px; }
+    .overlay-panel { max-width: calc(100vw - 1rem); }
+    .overlay-panel > header kbd { display: none; }
   }
 }
 

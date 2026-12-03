@@ -1,6 +1,6 @@
-import { Check, FileText, IndianRupee, Package, Percent, Wifi } from 'lucide-react'
+import { Check, FileText, IndianRupee, Package, Percent } from 'lucide-react'
 
-/** Pictures of the product, drawn in code so they are sharp on every screen and always match the real app. */
+/** Illustrative landing previews. Dedicated feature pages use actual app screenshots. */
 
 export function DashboardMock() {
   const bars = [30, 55, 38, 70, 48, 92, 62]
@@ -45,7 +45,7 @@ export function PhoneMock({ className = '' }: { className?: string }) {
     <div className={`w-[210px] rounded-[2rem] border-[7px] border-slate-900 bg-white shadow-[0_30px_60px_-15px_rgba(15,23,42,0.5)] ${className}`}>
       <div className="mx-auto mt-1.5 h-4 w-16 rounded-full bg-slate-900" />
       <div className="space-y-2.5 p-3.5">
-        <div className="flex items-center justify-between"><span className="text-xs font-medium">New Bill</span><span className="flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[9px] font-medium text-ok"><Wifi size={9} />Offline OK</span></div>
+        <div className="flex items-center justify-between"><span className="text-xs font-medium">New Bill</span><span className="flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[9px] font-medium text-ok"><Check size={9} />GST ready</span></div>
         <div className="rounded-lg bg-sunken px-2.5 py-2 text-[10px] text-ink-600">Customer: <b className="text-ink-900">Mehta Stores</b></div>
         {rows.map((r) => (
           <div key={r[0]} className="flex items-center justify-between border-b border-line pb-1.5">

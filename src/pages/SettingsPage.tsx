@@ -30,9 +30,9 @@ const PROFILE_KEYS = ['companyName', 'address', 'phone', 'email', 'pan', 'gstin'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-1 gap-5 rounded-xl border border-line bg-surface p-5 lg:grid-cols-[200px_1fr] lg:gap-8">
+    <section className="settings-section grid grid-cols-1 gap-5 rounded-xl border border-line bg-surface p-5 lg:grid-cols-[200px_1fr] lg:gap-8">
       <div><h2 className="text-lg font-medium">{title}</h2>{hint && <p className="mt-1 text-sm text-ink-600">{hint}</p>}</div>
-      <div className="grid max-w-2xl grid-cols-2 gap-x-4 gap-y-3">{children}</div>
+      <div className="settings-fields grid max-w-2xl grid-cols-2 gap-x-4 gap-y-3">{children}</div>
     </section>
   )
 }
@@ -190,7 +190,7 @@ export function SettingsPage() {
 
       {tab === 'invoice' && <InvoiceDesigner settings={d} onChange={set} onProfile={() => setTab('profile')} termsError={errors.terms} />}
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
+      <div className="settings-save-bar sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
         <span className="text-sm text-ink-600" role="status">{dirty ? t('footer.unsaved') : t('footer.saved')}</span>
         <Button onClick={() => { setD(saved); setErrors({}) }} disabled={!dirty}>{t('footer.discard')}</Button>
         <Button variant="primary" hotkey="mod+s" onClick={save} disabled={!dirty || saving}>{t('footer.save')}</Button>

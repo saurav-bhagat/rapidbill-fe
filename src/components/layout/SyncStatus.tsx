@@ -15,7 +15,7 @@ export function SyncStatus() {
   const time = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
   const waiting = pendingIds.length
   return (
-    <div className="flex items-center gap-2">
+    <div className="topbar-sync flex items-center gap-2">
       {updateReady && (
         <button onClick={applyUpdate} title={t('sync.updateHint')} className="flex h-9 items-center gap-1 rounded bg-primary px-2 text-sm font-medium text-white hover:bg-primary-hover">
           <RefreshCw size={14} />{t('sync.updateReady')}

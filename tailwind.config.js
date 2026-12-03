@@ -11,6 +11,7 @@ export default {
         sunken: 'rgb(var(--sunken) / <alpha-value>)',
         line: 'rgb(var(--line) / <alpha-value>)',
         heading: 'rgb(var(--heading) / <alpha-value>)',
+        'invoice-ink': 'rgb(var(--invoice-ink) / <alpha-value>)',
         section: 'rgb(var(--section) / <alpha-value>)',
         chart: { DEFAULT: 'rgb(var(--chart) / <alpha-value>)', current: 'rgb(var(--chart-current) / <alpha-value>)' },
         ink: {

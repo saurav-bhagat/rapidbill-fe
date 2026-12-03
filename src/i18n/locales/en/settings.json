@@ -140,12 +140,13 @@
       "baseQty": "Also show the quantity in the item's own unit, e.g. 900 GM (0.9 KG)",
       "taxable": "Taxable amount (before tax)",
       "upiQr": "UPI QR code to pay what is due (credit bills)",
-      "reverseCharge": "Reverse charge (prints \"Tax payable on reverse charge: No\")"
+      "reverseCharge": "Reverse charge (prints \"Tax payable on reverse charge: No\")",
+      "rate": "Rate"
     },
     "termsLabel": "Invoice footer message",
     "termsHint": "Add your own message or terms (up to 500 characters). Leave blank to print “Thank you for your business.” Turn off “Show footer message” to hide it.",
     "termsPlaceholder": "Thank you for your business.",
-    "alwaysShown": "Always shown: your company name and address, GSTIN, bill number and date, item name, quantity, rate, amounts and the grand total."
+    "alwaysShown": "Always shown: your company name and address, GSTIN, bill number and date, item name, quantity, amounts and the grand total."
   },
   "businessTypes": {
     "grocery": "Grocery & kirana",

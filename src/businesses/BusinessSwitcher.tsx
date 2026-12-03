@@ -43,7 +43,7 @@ export async function openBusiness(b: BusinessRow, t: TFunction, force = false) 
   }
 }
 
-export function BusinessSwitcher({ collapsed }: { collapsed: boolean }) {
+export function BusinessSwitcher({ collapsed, onAction }: { collapsed: boolean; onAction?: () => void }) {
   const { t } = useTranslation('business')
   const { t: tr } = useTranslation()
   const ws = useAuth((s) => s.workspace)
@@ -79,13 +79,13 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }) {
   const name = cur?.name ?? ws.name
   const rows = list.length ? list : [{ id: ws.id, name: ws.name, role: 'OWNER', color: null, stateCode: '', current: true } as BusinessRow]
   const close = () => { useSwitcherUI.set(false); btn.current?.focus() }
-  const choose = (b: BusinessRow) => { useSwitcherUI.set(false); if (!b.current) void openBusiness(b, tr) }
+  const choose = (b: BusinessRow) => { useSwitcherUI.set(false); onAction?.(); if (!b.current) void openBusiness(b, tr) }
   // the two actions at the end of the list are part of the same keyboard list
   const total = rows.length + 2
   const act = (i: number) => {
     if (i < rows.length) { const b = rows[i]; if (b) choose(b) }
-    else if (i === rows.length) { useSwitcherUI.set(false); navigate('/businesses') }
-    else { useSwitcherUI.set(false); useBusinesses.getState().setAddOpen(true) }
+    else if (i === rows.length) { useSwitcherUI.set(false); onAction?.(); navigate('/businesses') }
+    else { useSwitcherUI.set(false); onAction?.(); useBusinesses.getState().setAddOpen(true) }
   }
   const roleText = (r: string) => t(`role.${r}`)
   const rowLabel = (b: BusinessRow) => `${b.name}${b.current ? `, ${t('current')}` : ''}, ${roleText(b.role)}${waiting(b) ? `, ${t('unsent', { count: waiting(b) })}` : ''}`

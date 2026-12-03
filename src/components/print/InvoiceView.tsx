@@ -47,7 +47,7 @@ export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: due
     { key: 'qty', head: t('cols.qty'), right: true, cell: (l) => qtyText(l) },
     f.unit && { key: 'unit', head: t('cols.unit'), wrap: true, cell: (l) => (both(l) ? `${l.unit} (${own(l)})` : l.unit) },
     f.mrp && { key: 'mrp', head: t('cols.mrp'), right: true, cell: (l) => formatAmount(l.mrp) },
-    { key: 'rate', head: t('cols.rate'), right: true, cell: (l) => ((l.per ?? 1) !== 1 ? `${formatAmount(l.rate)}/${l.baseUnit ?? ''}` : formatAmount(l.rate)) },
+    f.rate && { key: 'rate', head: t('cols.rate'), right: true, cell: (l) => ((l.per ?? 1) !== 1 ? `${formatAmount(l.rate)}/${l.baseUnit ?? ''}` : formatAmount(l.rate)) },
     f.discount && v.lines.some((l) => l.discPct) && { key: 'disc', head: t('cols.disc'), right: true, cell: (l) => (l.discPct ? l.discPct : '-') },
     f.taxable && { key: 'taxable', head: taxed ? t('cols.taxable') : t('cols.amount'), right: true, cell: (l) => formatAmount(l.taxable) },
     taxed && { key: 'gst', head: t('cols.gst'), right: true, cell: (l) => `${l.gstPct}%` },

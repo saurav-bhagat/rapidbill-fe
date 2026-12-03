@@ -134,7 +134,7 @@ export function Home() {
           : <Tile icon={Warehouse} label={t('tile.stockValue')} value={formatINR(d.stockValue)} sub={t('tile.itemCount', { count: d.itemCount })} />}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="adaptive-three grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <Card
             title={t('trend.title')}
@@ -190,7 +190,7 @@ export function Home() {
         </Card>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="adaptive-two grid gap-6 xl:grid-cols-2">
         <Card title={t('top.title')} right={<span className="text-sm text-ink-600">{t('top.byValue')}</span>}>
           {d.topItems.length === 0 ? <Empty>{t('top.empty')}</Empty> : (
             <ol className="divide-y divide-line">

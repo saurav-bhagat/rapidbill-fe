@@ -37,10 +37,20 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith(new URL('api/', scope).pathname)) return
 
-  // Page loads: the network if it answers quickly (so a fresh deploy is picked up), otherwise the stored app shell.
+  // Page loads: network first, then a matching public document, then the stored app shell.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try { return await withTimeout(fetch(req), 3000) } catch { /* offline or slow */ }
+      // Keep public guides readable offline without routing them into the signed-in app.
+      const prefix = new URL(scope).pathname
+      if (url.pathname.startsWith(prefix)) {
+        const path = url.pathname.slice(prefix.length)
+        const document = path.endsWith('.html') ? path : path.replace(/\/$/, '') + '/index.html'
+        if (PRECACHE.includes(document)) {
+          const page = await caches.match(abs(document))
+          if (page) return page
+        }
+      }
       return (await caches.match(abs('index.html'))) || Response.error()
     })())
     return

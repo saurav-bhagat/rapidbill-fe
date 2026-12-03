@@ -80,7 +80,8 @@
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "collapse": "Collapse",
-    "keyboardShortcuts": "Keyboard shortcuts"
+    "keyboardShortcuts": "Keyboard shortcuts",
+    "tools": "Tools"
   },
   "ui": {
     "typeToConfirm": "Type <w>{{word}}</w> to confirm"
@@ -177,5 +178,12 @@
     "callSupport": "Call customer support",
     "whatsapp": "WhatsApp support",
     "needHelp": "Need help? Call"
+  },
+  "responsive": {
+    "tools": "Tools",
+    "filters": "Filters",
+    "more": "More",
+    "clearFilters": "Clear filters",
+    "export": "Export"
   }
 }

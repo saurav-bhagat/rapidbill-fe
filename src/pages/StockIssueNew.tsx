@@ -3,11 +3,10 @@ import { rememberSetup } from '@/onboarding/activation'
 import { useAuth } from '@/auth/session'
 import { WORKSPACE_ID } from '@/services'
 import { useReportUnsaved } from '@/businesses/unsaved'
-import { BillingAs } from '@/businesses/BillingAs'
 import { useTranslation, Trans } from 'react-i18next'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { lineStockQty, sellingUnit } from '@/lib/units'
-import { blankRow, billableRows, parseBillDiscount, parseDisc, parseQty, parseRate, repriceRows, rowStatus, rowStockQty, rupeesText, usageByItem, type Row } from '@/lib/billing'
+import { blankRow, billableRows, parseBillDiscount, parseDisc, parseQty, parseRate, repriceRows, rowStockQty, rupeesText, type Row } from '@/lib/billing'
 import { calcVoucher, chargedInterState, matchSavedLines, type CalcLine } from '@/lib/calc'
 import { counterQrAmount } from '@/lib/qr'
 import { UpiQrModal } from '@/components/billing/UpiQrModal'
@@ -23,7 +22,6 @@ import { toast } from '@/store/toast'
 import { errorText } from '@/lib/errors'
 import { BillingGrid, type GridHandle } from '@/components/billing/BillingGrid'
 import { PartyCombobox } from '@/components/billing/PartyCombobox'
-import { RowContext } from '@/components/billing/RowContext'
 import { TotalsFooter } from '@/components/billing/TotalsFooter'
 import { ItemFormDrawer } from '@/components/inventory/ItemFormDrawer'
 import { PartyFormDrawer } from '@/components/parties/PartyFormDrawer'
@@ -35,7 +33,7 @@ import { billWarnings } from '@/lib/compliance'
 import { invoiceFieldsOf } from '@/lib/invoiceFields'
 import { Segmented } from '@/components/ui/Segmented'
 
-const input = 'h-8 rounded border border-line bg-surface px-2 text-base focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'
+const input = 'h-8 rounded border border-line bg-surface px-2 text-base text-invoice-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'
 
 /** New voucher, or (editId) edit an existing one, or (?from=id) duplicate one. */
 export function StockIssueNew({ editId }: { editId?: string }) {
@@ -83,7 +81,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<Voucher>()
   const [quickAdd, setQuickAdd] = useState<{ open: boolean; name: string; row: number }>({ open: false, name: '', row: 0 })
-  const [partyDrawer, setPartyDrawer] = useState<{ open: boolean }>({ open: false })
+  const [partyDrawer, setPartyDrawer] = useState<{ open: boolean; name?: string }>({ open: false })
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   // reminders about a GST bill, shown once before saving (the kind of save waits behind them)
   const [warnKind, setWarnKind] = useState<'print' | 'new'>()
@@ -147,9 +145,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     setRoundOff(source.totals.roundOff !== 0 ? true : editId ? false : settings.roundOffDefault)
     if (editId) { setDate(source.date); setNumber(source.number); setNumberTouched(true) }
     else { setDate(todayISO()); setNumberTouched(false) }
-    const over = filled.filter((r) => r.item && rowStockQty(r)! > r.item.currentStock).length
     if (missing) showFlash(t('flash.skipped', { count: missing }))
-    else if (over) showFlash(t('flash.exceedCurrent', { count: over }))
   }, [sourceId, source, settings, rawItems.length, items, parties, editId, showFlash, t])
 
   const party: Party | undefined = parties.find((p) => p.id === partyId)
@@ -303,16 +299,13 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     else return false
   }, { scope: 'billing' })
 
-  const usage = usageByItem(rows)
-  const overCount = rows.filter((r) => rowStatus(r, usage).shortBy).length
-
   const loadError = itemsQ.error ?? settingsQ.error
   if (loadError && !ready) return <LoadFailed error={loadError} onRetry={() => { itemsQ.reload(); settingsQ.reload() }} />
   if (!ready || (sourceId && sourceLoading)) return <div className="p-6 text-ink-400">{t('loading')}</div>
   if (sourceId && !source) return <div className="p-6 text-ink-600">{t('notFound')}</div>
 
   return (
-    <div className="-m-2 flex min-h-full flex-col gap-2">
+    <div className="billing-page -m-2 flex h-full min-h-[480px] flex-col gap-2">
       {sourceId && source && (
         <div className="shrink-0 rounded-md border border-line bg-warn-soft px-4 py-2 text-sm text-warn">
           {editId
@@ -322,7 +315,6 @@ export function StockIssueNew({ editId }: { editId?: string }) {
         </div>
       )}
       {setup && <div className="summary-strip flex flex-wrap items-start justify-between gap-3" role="status"><div><p className="font-medium text-heading">{t(setupDone ? 'bill.savedTitle' : 'bill.title', { ns: 'onboarding' })}</p><p className="mt-1 text-sm">{t(setupDone ? 'bill.savedBody' : 'bill.body', { ns: 'onboarding' })}</p></div><button type="button" onClick={() => navigate(setupDone ? '/' : '/get-started')} className="text-sm font-medium text-primary hover:underline">{t(setupDone ? 'bill.dashboard' : 'bill.help', { ns: 'onboarding' })}</button></div>}
-      <BillingAs />
       {/* ---- header */}
       <section className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2">
         <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
@@ -372,7 +364,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
               parties={parties}
               value={partyId}
               onChange={setPartyId}
-              onNew={() => setPartyDrawer({ open: true })}
+              onNew={(name) => setPartyDrawer({ open: true, name })}
               onDone={goGrid}
               inputRef={partyInput}
             />
@@ -416,8 +408,10 @@ export function StockIssueNew({ editId }: { editId?: string }) {
         onRemove={removeRow}
         onMessage={showFlash}
       />
-      <div className="sticky bottom-0 z-20 -mx-2 -mb-2 space-y-2 bg-paper px-2 pb-2 pt-1">
-      <RowContext row={rows[active]} flash={flash} over={overCount ? t('flash.exceedAvailable', { count: overCount }) : undefined} />
+      <div className="sticky bottom-0 z-20 -mx-2 -mb-2 shrink-0 space-y-2 bg-paper px-2 pb-2 pt-1">
+      {flash && <div role="status" className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-line bg-sunken px-3 py-2 text-sm">
+        <span className="text-danger">{flash}</span>
+      </div>}
 
       <TotalsFooter
         ref={billDiscInput}
@@ -464,6 +458,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
       />
       <PartyFormDrawer
         open={partyDrawer.open}
+        initialName={partyDrawer.name}
         existing={parties}
         onClose={() => { setPartyDrawer({ open: false }); partyInput.current?.focus() }}
         onSaved={(p) => { setPartyDrawer({ open: false }); reloadParties(); setPartyId(p.id); goGrid() }}

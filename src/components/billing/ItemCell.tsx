@@ -43,11 +43,19 @@ export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdv
   const results = useMemo(() => (open ? rankItems(items, row.query, matchesQuery) : []), [open, items, row.query])
 
   useLayoutEffect(() => {
-    if (!open || !input.current) return
-    const r = input.current.getBoundingClientRect()
-    const up = r.bottom + POP_H > window.innerHeight && r.top > POP_H
-    const w = popWidth()
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), top: up ? r.top : r.bottom + 2, up, w })
+    if (!open) return
+    const position = () => {
+      if (!input.current) return
+      const r = input.current.getBoundingClientRect()
+      const up = r.bottom + POP_H > window.innerHeight && r.top > POP_H
+      const w = popWidth()
+      setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), top: up ? r.top : r.bottom + 2, up, w })
+    }
+    position()
+    // The grid may scroll to reveal a newly focused row while this picker is open.
+    window.addEventListener('scroll', position, true)
+    window.addEventListener('resize', position)
+    return () => { window.removeEventListener('scroll', position, true); window.removeEventListener('resize', position) }
   }, [open, results.length])
 
   useEffect(() => {

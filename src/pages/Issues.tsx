@@ -1,3 +1,4 @@
+import { ResponsiveGroup } from '@/components/ui/ResponsiveGroup'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -158,7 +159,7 @@ export function Issues() {
   if (loadError && !loaded) return <LoadFailed error={loadError} onRetry={reload} />
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="data-page flex h-full flex-col gap-3">
       <div className="page-toolbar">
         <SearchInput value={query} onChange={setQuery} inputRef={searchRef} placeholder={t('filters.search')} onEnterResults={() => document.querySelector<HTMLElement>('[role=grid]')?.focus()} />
         <Select value={preset} onChange={(e) => setPreset(e.target.value as Preset)} className="!w-36" aria-label={t('filters.dateRange')}>
@@ -171,6 +172,7 @@ export function Issues() {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('filters.toDate')} className="h-9 rounded border border-line bg-surface px-2 font-mono text-base" />
           </>
         )}
+        <ResponsiveGroup inline label={t('responsive.filters', { ns: 'common' })} count={Number(!!partyF) + Number(!!modeF) + Number(!!statusF)}>
         <Select value={partyF} onChange={(e) => setPartyF(e.target.value)} className="!w-48" aria-label={t('filters.party')}>
           <option value="">{t('filters.allParties')}</option><option value="cash">{t('filters.cashCounter')}</option>
           {parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -181,15 +183,19 @@ export function Issues() {
         <Select value={statusF} onChange={(e) => setStatusF(e.target.value)} className="!w-32" aria-label={t('filters.status')}>
           <option value="">{t('filters.allStatus')}</option><option value="ACTIVE">{t('status.active')}</option><option value="CANCELLED">{t('status.cancelled')}</option>
         </Select>
+        {(partyF || modeF || statusF) && <button type="button" className="compact-filter-clear text-sm text-primary underline" onClick={() => { setPartyF(''); setModeF(''); setStatusF('') }}>{t('responsive.clearFilters', { ns: 'common' })}</button>}
+        </ResponsiveGroup>
         <div className="ml-auto"><Button variant="primary" icon={<Plus size={14} />} hotkey="n" onClick={() => navigate('/issue/new')}>{t('actions.newIssue')}</Button></div>
       </div>
 
       <div className="summary-strip flex flex-wrap items-center gap-2">
         <Button icon={<Printer size={14} />} hotkey="enter" disabled={!has} onClick={() => view(selected)}>{t('actions.viewPrint')}</Button>
         <Button icon={<Pencil size={14} />} hotkey="e" disabled={!has || selected?.status === 'CANCELLED'} onClick={() => edit(selected)}>{t('actions.edit')}</Button>
+        <ResponsiveGroup label={t('responsive.more', { ns: 'common' })}>
         <Button icon={<Copy size={14} />} hotkey="mod+d" disabled={!has} onClick={() => duplicate(selected)}>{t('actions.duplicate')}</Button>
         <Button icon={<Ban size={14} />} hotkey="c" disabled={!has || selected?.status === 'CANCELLED'} onClick={() => askCancel(selected)}>{t('actions.cancelVoucher')}</Button>
         <Button icon={<Undo2 size={14} />} hotkey="t" disabled={!has || selected?.status === 'CANCELLED'} onClick={() => openReturn(selected)}>{t('actions.returnItems')}</Button>
+        </ResponsiveGroup>
         <p className="ml-auto text-sm text-ink-600">
           {t('summary.count', { count: rows.length })}{cancelledCount > 0 && ` ${t('summary.cancelled', { count: cancelledCount })}`}
           <span className="mx-2 text-line">|</span>{t('summary.activeTotal')} <span className="font-mono text-ink-900">₹{formatAmount(activeTotal)}</span>
@@ -208,7 +214,7 @@ export function Issues() {
         onSort={(key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'date' || key === 'total' || key === 'number' ? 'desc' : 'asc' }))}
         empty={vouchers.length === 0 ? t('empty.none') : t('empty.filtered')}
       />
-      <p className="text-sm text-ink-400">{t('hint')}</p>
+      <p className="keyboard-hint text-sm text-ink-400">{t('hint')}</p>
 
       <PrintPreviewModal voucher={preview} settings={settings} dueNow={dueNow} onClose={() => setPreview(undefined)} />
       <ReturnDrawer open={!!returnId} bill={vouchers.find((v) => v.id === returnId)} settings={settings} canWrite={canWrite} onClose={() => setReturnId(undefined)} onChanged={reload} />

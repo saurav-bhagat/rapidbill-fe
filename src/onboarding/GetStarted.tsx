@@ -35,7 +35,7 @@ export function GetStarted({ items, settings, refresh, onDismiss, helpOnly = fal
         </header>
         <div className="p-6 sm:p-8">
           {result && <div role="status" className="mb-5 flex items-start gap-3 rounded-lg border border-line bg-ok-soft p-4 text-ok"><Check size={20} className="shrink-0" /><div><p className="font-medium">{t('success.title')}</p><p className="mt-1 text-sm">{t('success.body', result)}</p></div></div>}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="adaptive-two grid gap-4 md:grid-cols-2">
             <section className="flex flex-col items-start rounded-xl border border-line p-5">
               <span className="mb-4 rounded-xl bg-primary-soft p-3 text-primary"><FolderInput size={23} aria-hidden="true" /></span>
               <h3 className="text-lg font-medium text-heading">{t('welcome.importTitle')}</h3><p className="mb-5 mt-2 text-base leading-relaxed text-ink-600">{t('welcome.importBody')}</p>

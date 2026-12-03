@@ -54,7 +54,7 @@ function Earn({ ov, hadPlan }: { ov: ReferralOverview; hadPlan: boolean }) {
       )}
       {locked && <LockedBanner hadPlan={hadPlan} percent={ov.percent} />}
 
-      <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr]">
+      <div className="adaptive-two grid gap-5 lg:grid-cols-[1.05fr_1fr]">
         <CreditsCard ov={ov} />
         <CodeCard ov={ov} />
       </div>

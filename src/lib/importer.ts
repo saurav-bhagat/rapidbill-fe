@@ -5,12 +5,13 @@ import { roundQty } from './qty'
 import { DEFAULT_GST, GST_SLABS, UNITS, type Item, type Meta, type Unit } from '@/services/types'
 
 export type { Msg }
-export type FieldKey = 'name' | 'code' | 'category' | 'hsn' | 'unit' | 'altUnit' | 'altPer' | 'batchNo' | 'expiry' | 'mrp' | 'purchaseRate' | 'issueRate' | 'gstPercent' | 'currentStock' | 'lowStockThreshold'
+export type FieldKey = 'name' | 'code' | 'category' | 'hsn' | 'unit' | 'altUnit' | 'altPer' | 'batchNo' | 'expiry' | 'mrp' | 'purchaseRate' | 'issueRate' | 'gstPercent' | 'currentStock' | 'lowStockThreshold' | 'priceInclTax'
 export const FIELDS: { key: FieldKey; label: string; required?: boolean }[] = [
   { key: 'name', label: 'Item name', required: true }, { key: 'code', label: 'Item code / SKU' }, { key: 'category', label: 'Category / Company' },
   { key: 'hsn', label: 'HSN / SAC' }, { key: 'unit', label: 'Unit' }, { key: 'altUnit', label: 'Also sold in (unit)' }, { key: 'altPer', label: 'How many per 1 item unit' }, { key: 'batchNo', label: 'Batch no.' }, { key: 'expiry', label: 'Expiry' },
   { key: 'mrp', label: 'MRP' }, { key: 'purchaseRate', label: 'Purchase rate' }, { key: 'issueRate', label: 'Issue / sale rate' },
   { key: 'gstPercent', label: 'GST %' }, { key: 'currentStock', label: 'Current stock' }, { key: 'lowStockThreshold', label: 'Low stock alert' },
+  { key: 'priceInclTax', label: 'Sale rate includes GST (Y/N)' },
 ]
 
 export type Cell = string | number | boolean | Date | null | undefined
@@ -25,15 +26,17 @@ const SYN: Record<FieldKey, string[]> = {
   hsn: ['hsn', 'hsncode', 'hsnsac', 'sac', 'hsnsaccode'],
   unit: ['unit', 'uom', 'units', 'unitofmeasure'],
   altUnit: ['altunit', 'alternateunit', 'alternativeunit', 'secondaryunit', 'secondunit', 'unit2', 'alsosoldin', 'altuom'],
-  altPer: ['altper', 'altunitqty', 'conversion', 'conversionfactor', 'factor', 'unit2per', 'unitsperunit', 'altfactor'],
+  altPer: ['conversionrate', 'altper', 'altunitqty', 'conversion', 'conversionfactor', 'factor', 'unit2per', 'unitsperunit', 'altfactor'],
   batchNo: ['batch', 'batchno', 'batchnumber', 'batchnum'],
   expiry: ['expiry', 'exp', 'expirydate', 'expdate', 'expiration', 'expiryon'],
-  mrp: ['mrp', 'maxretailprice', 'maxrp'],
+  mrp: ['mrp', 'defaultmrp', 'maxretailprice', 'maxrp'],
   purchaseRate: ['closingbalancerate', 'closingrate', 'prate', 'purchaserate', 'purchaseprice', 'cost', 'costprice', 'lastpurchaserate', 'purrate', 'buyrate', 'costrate', 'lpr'],
   issueRate: ['srate', 'salerate', 'salesprice', 'sellingprice', 'rate', 'issuerate', 'saleprice', 'sprice', 'salesrate', 'sellrate', 'saleprice'],
   gstPercent: ['gst', 'gstpercent', 'gstrate', 'taxrate', 'tax', 'gstper', 'gstpct', 'igst'],
-  currentStock: ['closingbalancequantity', 'closingbalanceqty', 'closingquantity', 'closingstock', 'clstock', 'clqty', 'closingqty', 'stock', 'qty', 'quantity', 'currentstock', 'balance', 'onhand', 'clstk', 'closing', 'stockqty', 'balqty'],
-  lowStockThreshold: ['lowstock', 'reorderlevel', 'minstock', 'lowstockalert', 'minqty', 'reorderqty', 'minlevel'],
+  currentStock: ['currentstockquantity', 'closingbalancequantity', 'closingbalanceqty', 'closingquantity', 'closingstock', 'clstock', 'clqty', 'closingqty', 'stock', 'qty', 'quantity', 'currentstock', 'balance', 'onhand', 'clstk', 'closing', 'stockqty', 'balqty'],
+  lowStockThreshold: ['minimumstockquantity', 'minimumstock', 'lowstock', 'reorderlevel', 'minstock', 'lowstockalert', 'minqty', 'reorderqty', 'minlevel'],
+  // Vyapar's "Inclusive Of Tax": Y when the sale price already has GST in it
+  priceInclTax: ['inclusiveoftax', 'taxinclusive', 'inclusivetax', 'priceincludestax', 'pricewithtax', 'inclusive'],
 }
 
 export const norm = (s: Cell): string => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -133,32 +136,54 @@ export function parseQty(c: Cell): { n: number | undefined | 'bad'; unit?: Unit;
 const UNIT_MAP: Record<string, Unit> = {
   pcs: 'PCS', pc: 'PCS', piece: 'PCS', pieces: 'PCS', unit: 'PCS', each: 'PCS', ea: 'PCS',
   // counted containers (Marg, pharmacy): sold by the piece
-  btl: 'PCS', bottle: 'PCS', bottles: 'PCS', tube: 'PCS', jar: 'PCS', can: 'PCS', vial: 'PCS', inj: 'PCS', amp: 'PCS', sachet: 'PCS', sch: 'PCS',
-  box: 'BOX', bx: 'BOX', carton: 'BOX', ctn: 'BOX', case: 'BOX',
-  strip: 'STRIP', strips: 'STRIP', strp: 'STRIP', stp: 'STRIP', tab: 'STRIP', tabs: 'STRIP', tablet: 'STRIP', cap: 'STRIP',
-  kg: 'KG', kgs: 'KG', kilo: 'KG', kilogram: 'KG',
-  ltr: 'LTR', l: 'LTR', lt: 'LTR', litre: 'LTR', liter: 'LTR', ltrs: 'LTR',
+  btl: 'PCS', bottle: 'PCS', bottles: 'PCS', tube: 'PCS', jar: 'PCS', can: 'PCS', cans: 'PCS', vial: 'PCS', inj: 'PCS', amp: 'PCS', sachet: 'PCS', sch: 'PCS',
+  box: 'BOX', bx: 'BOX', boxes: 'BOX', carton: 'BOX', cartons: 'BOX', ctn: 'BOX', case: 'BOX',
+  strip: 'STRIP', strips: 'STRIP', strp: 'STRIP', stp: 'STRIP', tab: 'STRIP', tabs: 'STRIP', tablet: 'STRIP', tablets: 'STRIP', tbs: 'STRIP', cap: 'STRIP',
+  kg: 'KG', kgs: 'KG', kilo: 'KG', kilogram: 'KG', kilograms: 'KG',
+  ltr: 'LTR', l: 'LTR', lt: 'LTR', litre: 'LTR', liter: 'LTR', ltrs: 'LTR', litres: 'LTR', liters: 'LTR',
   nos: 'NOS', no: 'NOS', number: 'NOS', numbers: 'NOS',
-  gm: 'GM', gms: 'GM', gram: 'GM', grams: 'GM', g: 'GM',
-  ml: 'ML', mls: 'ML', millilitre: 'ML', milliliter: 'ML',
+  gm: 'GM', gms: 'GM', gram: 'GM', grams: 'GM', g: 'GM', gramme: 'GM', grammes: 'GM',
+  ml: 'ML', mls: 'ML', millilitre: 'ML', milliliter: 'ML', mililitre: 'ML', mililiter: 'ML', millilitres: 'ML', milliliters: 'ML',
   mtr: 'MTR', m: 'MTR', meter: 'MTR', metre: 'MTR', meters: 'MTR', metres: 'MTR',
   ft: 'FT', feet: 'FT', foot: 'FT',
-  sqft: 'SQFT', sqfeet: 'SQFT', sqfoot: 'SQFT',
-  doz: 'DOZ', dozen: 'DOZ', dzn: 'DOZ',
-  pkt: 'PKT', packet: 'PKT', pack: 'PKT', packets: 'PKT', pk: 'PKT',
+  sqft: 'SQFT', sqfeet: 'SQFT', sqfoot: 'SQFT', squarefeet: 'SQFT', sqf: 'SQFT',
+  doz: 'DOZ', dozen: 'DOZ', dozens: 'DOZ', dzn: 'DOZ',
+  pkt: 'PKT', packet: 'PKT', pack: 'PKT', packets: 'PKT', pk: 'PKT', packs: 'PKT', pac: 'PKT',
   bag: 'BAG', bags: 'BAG', sack: 'BAG',
-  roll: 'ROLL', rolls: 'ROLL', rl: 'ROLL',
+  roll: 'ROLL', rolls: 'ROLL', rl: 'ROLL', rol: 'ROLL',
   set: 'SET', sets: 'SET',
-  pair: 'PAIR', pairs: 'PAIR', pr: 'PAIR',
+  pair: 'PAIR', pairs: 'PAIR', pr: 'PAIR', prs: 'PAIR',
   sheet: 'SHEET', sheets: 'SHEET', sht: 'SHEET',
   ton: 'TON', tonne: 'TON', tons: 'TON', tonnes: 'TON', mt: 'TON',
   qtl: 'QTL', quintal: 'QTL', quintals: 'QTL',
 }
 export function parseUnit(c: Cell): Unit | undefined {
+  // Vyapar writes a unit with its short name: "BAGS (Bag)", "KILOGRAMS (Kg)"
+  const both = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(String(c ?? ''))
+  if (both) return parseUnit(both[1]) ?? parseUnit(both[2])
   const t = norm(c)
   if (!t) return undefined
   const up = t.toUpperCase()
   return (UNITS as string[]).includes(up) ? (up as Unit) : UNIT_MAP[t]
+}
+
+/** A GST rate as billing tools write it: 18, "18%", 0.18, Vyapar's "GST@18%" / "IGST@18%" / "Exempted". undefined = blank or "NONE". */
+export function parseGst(c: Cell): number | undefined | 'bad' {
+  if (typeof c !== 'string') return parseNumber(c)
+  const t = c.trim().toLowerCase()
+  if (t === '' || t === 'none' || t === '-') return undefined
+  if (/^(exempt|exempted|nil|nil rated)$/.test(t)) return 0
+  return parseNumber(t.replace(/^(i|c|s|u)?gst\s*@?\s*/, ''))
+}
+
+/** Yes/no cells: Y, Yes, True, 1, "Inclusive" / N, No, False, 0, "Exclusive". */
+export function parseYesNo(c: Cell): boolean | undefined {
+  if (c === true || c === false) return c
+  const t = norm(c)
+  if (!t) return undefined
+  if (['y', 'yes', 'true', '1', 'inclusive', 'incl', 'withtax'].includes(t)) return true
+  if (['n', 'no', 'false', '0', 'exclusive', 'excl', 'withouttax'].includes(t)) return false
+  return undefined
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -270,7 +295,9 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
       else data[k] = toPaise(v)
     }
     money('mrp', 'mrp'); money('purchaseRate', 'purchaseRate'); money('issueRate', 'saleRate')
-    let gst = num('gstPercent', 'gstPercent')
+    const g0 = parseGst(get(r, 'gstPercent'))
+    if (g0 === 'bad') warnings.push({ key: 'warn.notNumber', params: { label: 'gstPercent', value: text(get(r, 'gstPercent')) } })
+    let gst = g0 === 'bad' ? undefined : g0
     if (gst !== undefined) {
       if (gst > 0 && gst < 1) gst = Math.round(gst * 100) // 0.18 stored as a fraction
       if ((GST_SLABS as readonly number[]).includes(gst)) data.gstPercent = gst
@@ -288,16 +315,24 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     if (stock !== undefined && stock < 0) { warnings.push({ key: 'warn.stockNegative', params: { value: stock } }); stock = 0 }
     if (stock !== undefined) stock = roundQty(stock)
 
+    const inclusive = map.priceInclTax >= 0 && parseYesNo(get(r, 'priceInclTax')) === true && data.issueRate !== undefined
+    if (map.priceInclTax >= 0 && text(get(r, 'priceInclTax')) && parseYesNo(get(r, 'priceInclTax')) === undefined) warnings.push({ key: 'warn.yesNo', params: { value: text(get(r, 'priceInclTax')) } })
+
     // ---- match against existing items and earlier rows of this file
     const nb = `${name.toLowerCase()}|${base.batch.toLowerCase()}`
     const hit = (code && byCode.get(code.toLowerCase())) || byNameBatch.get(nb)
     if (data.altUnits?.[0] && data.altUnits[0].unit === (data.unit ?? (hit ? hit.unit : 'PCS'))) { warnings.push({ key: 'warn.altSame', params: { value: data.altUnits[0].unit } }); delete data.altUnits }
+    // RapidBill keeps the sale rate before GST: take GST out of a tax-inclusive price
+    let taxOut = false
+    const exclusive = (g: number | undefined) => { if (inclusive && !taxOut && data.issueRate !== undefined && g !== undefined && g > 0) { taxOut = true; data.issueRate = Math.round(data.issueRate * 100 / (100 + g)) } }
+    if (hit) exclusive(data.gstPercent ?? hit.gstPercent)
     const claimKey = hit ? hit.id : (code && createdKeys.get(code.toLowerCase())) || createdKeys.get(nb)
 
     if (claimKey) {
       const first = claimed.get(claimKey)
       if (first) { // second row for the same target
         if (opts.mode === 'SKIP') { out.push({ ...base, action: 'skip', note: { key: 'note.duplicateOf', params: { row: first.line } }, data: {} }); return }
+        exclusive(data.gstPercent ?? first.data.gstPercent)
         Object.assign(first.data, data)
         if (stock !== undefined) {
           first.stock = opts.stockMode === 'ADD' ? roundQty((first.stock ?? 0) + stock) : stock
@@ -331,6 +366,7 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
       if (opts.gstEnabled === false) data.gstPercent = 0
       else { data.gstPercent = DEFAULT_GST; warnings.push({ key: 'warn.gstMissing' }) }
     }
+    exclusive(data.gstPercent)
     const full: Partial<ItemData> = {
       category: '', hsn: '', unit: 'PCS', batchNo: '', expiry: '', mrp: 0, purchaseRate: 0, lowStockThreshold: 10, ...data, code: finalCode,
     }

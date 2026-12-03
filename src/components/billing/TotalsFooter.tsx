@@ -43,7 +43,7 @@ interface Props {
 const Stat = ({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) => (
   <div className="flex items-baseline gap-1.5 whitespace-nowrap text-sm">
     <span className="text-ink-600">{label}</span>
-    <span className={`num !text-left ${strong ? 'font-medium' : 'font-medium'} ${tone ?? ''}`}>{value}</span>
+    <span className={`num !text-left ${strong ? 'font-medium' : 'font-medium'} ${tone ?? 'text-invoice-ink'}`}>{value}</span>
   </div>
 )
 
@@ -52,7 +52,7 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
   const words = (p: number) => amountInWords(p, i18n.language === 'hi' ? 'hi' : 'en')
   const c = p.calc
   return (
-    <div className="shrink-0 rounded-md border border-line bg-surface">
+    <div className="billing-totals shrink-0 rounded-md border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 border-b border-line bg-section px-3 py-2">
         <Stat label={t('totals.itemsQty')} value={`${c.itemCount} / ${formatQty(c.totalQty)}`} />
         <Stat label={t('totals.gross')} value={formatAmount(c.gross)} />
@@ -63,7 +63,7 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
           ? <Stat label="IGST" value={formatAmount(c.igst)} />
           : <><Stat label="CGST" value={formatAmount(c.cgst)} /><Stat label="SGST" value={formatAmount(c.sgst)} /></>)}
         {!p.taxApplicable && p.gstEnabled !== false && <Stat label={t('totals.tax')} value={t('totals.notApplied')} tone="text-ink-400" />}
-        {c.roundOff !== 0 && <Stat label={t('totals.roundOffStat')} value={`${c.roundOff > 0 ? '+' : c.roundOff < 0 ? '-' : ''}${formatAmount(Math.abs(c.roundOff))}`} tone="text-ink-600" />}
+        {c.roundOff !== 0 && <Stat label={t('totals.roundOffStat')} value={`${c.roundOff > 0 ? '+' : c.roundOff < 0 ? '-' : ''}${formatAmount(Math.abs(c.roundOff))}`} tone="text-invoice-ink" />}
         <div className="ml-auto flex items-center gap-5">
         <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-600">
             <input type="checkbox" checked={p.roundOff} onChange={(e) => p.onRoundOff(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--primary))]" />
@@ -71,14 +71,14 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
           </label>
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-medium text-ink-600">{t('totals.grandTotal')}</span>
-          <span className="num text-2xl font-medium leading-8 text-heading" aria-live="polite">{formatAmount(c.grandTotal)}</span>
+          <span className="num text-2xl font-medium leading-8 text-invoice-ink" aria-live="polite">{formatAmount(c.grandTotal)}</span>
         </div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-1.5">
         <label className="flex items-center gap-2 text-sm text-ink-600">
           {t('totals.payment')}
-          <select value={p.payment} onChange={(e) => p.onPayment(e.target.value as PaymentStatus)} className="h-8 rounded border border-line bg-surface px-2 text-base text-ink-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+          <select value={p.payment} onChange={(e) => p.onPayment(e.target.value as PaymentStatus)} className="h-8 rounded border border-line bg-surface px-2 text-base text-invoice-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
             {PAYMENT_CODES.map((k) => <option key={k} value={k}>{paymentLabel(k, t)}</option>)}
           </select>
         </label>
@@ -93,11 +93,11 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
                 placeholder="0"
                 inputMode="decimal"
                 aria-invalid={p.paidInvalid}
-                className={`num h-8 w-24 rounded border bg-surface px-2 text-base text-ink-900 focus:outline-none focus:ring-1 focus:ring-primary ${p.paidInvalid ? 'border-danger' : 'border-line focus:border-primary'}`}
+                className={`num h-8 w-24 rounded border bg-surface px-2 text-base text-invoice-ink focus:outline-none focus:ring-1 focus:ring-primary ${p.paidInvalid ? 'border-danger' : 'border-line focus:border-primary'}`}
               />
             </label>
             {p.paidNow.trim() !== '' && !p.paidInvalid && (
-              <select value={p.paidMode} onChange={(e) => p.onPaidMode(e.target.value as ReceiptMode)} aria-label={t('totals.receivedHow')} className="h-8 rounded border border-line bg-surface px-2 text-base text-ink-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+              <select value={p.paidMode} onChange={(e) => p.onPaidMode(e.target.value as ReceiptMode)} aria-label={t('totals.receivedHow')} className="h-8 rounded border border-line bg-surface px-2 text-base text-invoice-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 {RECEIPT_MODES.map((m) => <option key={m} value={m}>{t(`totals.mode.${m}`)}</option>)}
               </select>
             )}
@@ -114,7 +114,7 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); p.onBillDiscEnter() } }}
             placeholder={t('totals.billDiscountPlaceholder')}
             aria-invalid={p.billDiscInvalid}
-            className={`num h-8 w-24 rounded border bg-surface px-2 text-base text-ink-900 focus:outline-none focus:ring-1 focus:ring-primary ${p.billDiscInvalid ? 'border-danger' : 'border-line focus:border-primary'}`}
+            className={`num h-8 w-24 rounded border bg-surface px-2 text-base text-invoice-ink focus:outline-none focus:ring-1 focus:ring-primary ${p.billDiscInvalid ? 'border-danger' : 'border-line focus:border-primary'}`}
           />
         </label>
         <p className="hidden min-w-0 flex-1 truncate text-sm text-ink-600 xl:block" title={words(c.grandTotal)}>{c.grandTotal ? words(c.grandTotal) : ''}</p>

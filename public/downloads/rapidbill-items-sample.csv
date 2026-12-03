@@ -1,0 +1,4 @@
+Item name,Item code,Category,Unit,Purchase rate,Sale rate,GST %,Current stock,Low stock
+Sample USB cable,DEMO-CABLE,Sample accessories,PCS,120,180,18,24,5
+Sample wireless mouse,DEMO-MOUSE,Sample accessories,PCS,300,450,18,12,3
+Sample keyboard,DEMO-KEYBOARD,Sample accessories,PCS,600,800,18,10,2

@@ -177,7 +177,7 @@ export const BUSINESS_TYPES = [
 export type BusinessType = (typeof BUSINESS_TYPES)[number]
 
 export const INVOICE_FIELD_KEYS = [
-  'hsn', 'batchExpiry', 'mrp', 'unit', 'discount', 'hsnSummary', 'amountInWords', 'bank', 'upi', 'terms', 'signature',
+  'hsn', 'batchExpiry', 'mrp', 'rate', 'unit', 'discount', 'hsnSummary', 'amountInWords', 'bank', 'upi', 'terms', 'signature',
   'partyGstin', 'partyAddress', 'placeOfSupply', 'paymentMode', 'companyPhone', 'companyEmail', 'companyPan', 'baseQty', 'taxable', 'paymentDetails', 'upiQr', 'reverseCharge',
 ] as const
 export type InvoiceFieldKey = (typeof INVOICE_FIELD_KEYS)[number]

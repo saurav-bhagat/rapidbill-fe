@@ -1,3 +1,4 @@
+import { ResponsiveGroup } from '@/components/ui/ResponsiveGroup'
 import { useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useLicense } from '@/license/store'
@@ -102,7 +103,7 @@ export function Parties() {
   if (loadError && !loaded) return <LoadFailed error={loadError} onRetry={reload} />
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="data-page flex h-full flex-col gap-3">
       <div className="page-toolbar">
         <SearchInput value={query} onChange={setQuery} inputRef={searchRef} placeholder={t('search')} onEnterResults={() => document.querySelector<HTMLElement>('[role=grid]')?.focus()} />
         <Select value={type} onChange={(e) => setType(e.target.value as PartyType | '')} className="!w-40" aria-label={t('typeLabel')}>
@@ -112,8 +113,10 @@ export function Parties() {
           <Button onClick={() => selected && setStatementId(selected.id)} icon={<FileText size={14} />} hotkey="s" disabled={!selected}>{t('page.statement')}</Button>
           <Button onClick={() => selected && setReceiveId(selected.id)} icon={<HandCoins size={14} />} hotkey="r" disabled={!selected || !canWrite}>{t('page.receive')}</Button>
           <Button onClick={() => setImporting(true)} icon={<Upload size={14} />} hotkey="i" disabled={!canWrite}>{t('page.import')}</Button>
+          <ResponsiveGroup label={t('responsive.export', { ns: 'common' })}>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => void doExport('xlsx')}>{t('page.exportXlsx')}</Button>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => void doExport('csv')}>{t('page.exportCsv')}</Button>
+          </ResponsiveGroup>
           <Button variant="primary" icon={<Plus size={14} />} hotkey="n" disabled={!canWrite} onClick={openNew}>{t('newParty')}</Button>
         </div>
       </div>
@@ -131,7 +134,7 @@ export function Parties() {
         onKeyExtra={(e, row) => { if (e.key === 'Delete' && row) { e.preventDefault(); askDelete(row) } }}
         empty={parties.length === 0 ? t('empty.none') : t('empty.filtered')}
       />
-      <p className="text-sm text-ink-400">{t('hint')}</p>
+      <p className="keyboard-hint text-sm text-ink-400">{t('hint')}</p>
 
       <ReceivePaymentModal
         open={!!receiveId}

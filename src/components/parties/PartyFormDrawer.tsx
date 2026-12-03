@@ -20,13 +20,15 @@ const fromParty = (p: Party): Draft => ({ name: p.name, type: p.type, gstin: p.g
 interface Props {
   open: boolean
   party?: Party
+  /** Search text carried over when creating from the billing picker. */
+  initialName?: string
   existing: Party[]
   /** Default state for new parties (the seller's own state). */
   onClose: () => void
   onSaved: (p: Party) => void
 }
 
-export function PartyFormDrawer({ open, party, existing, onClose, onSaved }: Props) {
+export function PartyFormDrawer({ open, party, initialName = '', existing, onClose, onSaved }: Props) {
   const { t } = useTranslation('parties')
   const ref = useRef<HTMLFormElement>(null)
   const [d, setD] = useState<Draft>(empty)
@@ -35,8 +37,8 @@ export function PartyFormDrawer({ open, party, existing, onClose, onSaved }: Pro
 
   useEffect(() => {
     // a new party has no state until the person picks one (typing a GSTIN fills it): nothing is assumed
-    if (open) { setErrors({}); setD(party ? fromParty(party) : { ...empty }) }
-  }, [open, party])
+    if (open) { setErrors({}); setD(party ? fromParty(party) : { ...empty, name: initialName.trim() }) }
+  }, [open, party, initialName])
 
   const gst = checkGstin(d.gstin)
   const set = (k: keyof Draft, v: string) => {

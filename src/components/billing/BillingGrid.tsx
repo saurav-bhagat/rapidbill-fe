@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, type KeyboardEvent } from 'react'
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { Info, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { blankRow, parseDisc, parseQty, parseRate, rowStatus, rowStockQty, rupeesText, defaultRate, usageByItem, type Row } from '@/lib/billing'
@@ -7,6 +7,7 @@ import type { CalcLine } from '@/lib/calc'
 import { formatAmount } from '@/lib/format'
 import type { Item } from '@/services'
 import { ItemCell, type SearchMemory } from './ItemCell'
+import { revealDelta } from '@/lib/scrollVisibility'
 
 export type Col = 'item' | 'qty' | 'unit' | 'rate' | 'disc'
 export interface GridHandle { focusCell: (row: number, col: Col) => void; pickItem: (row: number, item: Item) => void }
@@ -35,18 +36,48 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
   const { t } = useTranslation('billing')
   const box = useRef<HTMLDivElement>(null)
   const pending = useRef<{ row: number; col: Col } | null>(null)
+  const frame = useRef(0)
+  const backspaceNavigated = useRef(false)
+
+  const revealActive = () => {
+    const viewport = box.current
+    const active = document.activeElement
+    if (!viewport || !(active instanceof HTMLElement) || !viewport.contains(active)) return
+    const row = active.closest('tr')
+    if (!row) return
+    const bounds = viewport.getBoundingClientRect()
+    const line = row.getBoundingClientRect()
+    const field = active.getBoundingClientRect()
+    const heading = viewport.querySelector('thead')?.getBoundingClientRect().height ?? 32
+    // Space for another line below the cursor; don't leave it flush against totals.
+    const bottomGap = Math.min(64, Math.max(8, (viewport.clientHeight - heading) / 4))
+    viewport.scrollTop += revealDelta(line.top, line.bottom, bounds.top + heading + 8, bounds.top + viewport.clientHeight - bottomGap)
+    viewport.scrollLeft += revealDelta(field.left, field.right, bounds.left + 8, bounds.left + viewport.clientWidth - 8)
+  }
+  const scheduleReveal = () => {
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(revealActive)
+  }
+  // Only follow focus, row insertion/removal, or viewport changes—not every keystroke
+  // or manual scroll, so reviewing earlier items remains under the user's control.
+  useLayoutEffect(scheduleReveal, [rows.length])
+  useEffect(() => {
+    const observer = new ResizeObserver(scheduleReveal)
+    if (box.current) observer.observe(box.current)
+    return () => { observer.disconnect(); cancelAnimationFrame(frame.current) }
+  }, [])
 
   const find = (row: number, col: Col) => box.current?.querySelector<HTMLInputElement>(`[data-row="${row}"][data-col="${col}"]`) ?? null
   const focusCell = (row: number, col: Col) => {
     const el = find(row, col)
-    if (el) { el.focus(); el.select?.() } else pending.current = { row, col }
+    if (el) { el.focus({ preventScroll: true }); el.select?.(); scheduleReveal() } else pending.current = { row, col }
   }
   // a row added this render may not exist yet when focus was requested
   useEffect(() => {
     const p = pending.current
     if (!p) return
     const el = find(p.row, p.col)
-    if (el) { pending.current = null; el.focus(); el.select?.() }
+    if (el) { pending.current = null; el.focus({ preventScroll: true }); el.select?.(); scheduleReveal() }
   })
 
   const patch = (i: number, p: Partial<Row>) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, ...p } : r)))
@@ -90,6 +121,25 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
     else if (e.key === 'ArrowDown' && i < rows.length - 1) { e.preventDefault(); focusCell(i + 1, col) }
   }
 
+  const onBackspace = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Backspace') return
+    if (!e.repeat) backspaceNavigated.current = false
+    // Holding the key after moving must not erase the newly selected field.
+    if (backspaceNavigated.current) { e.preventDefault(); e.stopPropagation(); return }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return
+    const input = e.target
+    if (!(input instanceof HTMLInputElement) || input.value !== '' || !input.dataset.col) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.repeat) return
+    const fields = Array.from(box.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[data-col], select[data-col]') ?? [])
+    const previous = fields[fields.indexOf(input) - 1]
+    if (previous) {
+      backspaceNavigated.current = true
+      focusCell(Number(previous.dataset.row), previous.dataset.col as Col)
+    }
+  }
+
   const numInput = (i: number, col: 'qty' | 'rate' | 'disc', value: string, invalid: boolean) => (
     <input
       data-row={i}
@@ -111,12 +161,12 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
   )
 
   return (
-    <div ref={box} className="min-h-[352px] flex-1 overflow-auto rounded-lg border border-line bg-surface">
+    <div ref={box} onFocusCapture={scheduleReveal} onKeyDownCapture={onBackspace} onKeyUpCapture={(e) => { if (e.key === 'Backspace') backspaceNavigated.current = false }} className="billing-grid min-h-[160px] flex-1 overflow-auto rounded-lg border border-line bg-surface pb-16 text-invoice-ink">
       <table className="w-full border-collapse text-base" style={{ tableLayout: 'fixed', minWidth: 1036 }}>
         <thead>
           <tr className="h-8">
             {[['#', 36, 'center'], ['item', 0, 'left'], ['batch', 104, 'left'], ['exp', 58, 'left'], ['qty', 84, 'right'], ['unit', 72, 'left'], ['mrp', 84, 'right'], ['rate', 96, 'right'], ['disc', 68, 'right'], ['gst', 60, 'right'], ['amount', 116, 'right'], ['', 32, 'left']].filter(([h]) => showGst || h !== 'gst').map(([h, w, a]) => (
-              <th key={h as string} style={{ width: w ? (w as number) : undefined }} className={`sticky top-0 z-10 border-b border-line bg-sunken px-2 text-sm font-medium text-ink-600 text-${a}`}>{h === '#' || h === '' ? h : t(`grid.col.${h}`)}</th>
+              <th key={h as string} style={{ width: w ? (w as number) : undefined }} className={`sticky top-0 z-10 border-b border-line bg-sunken px-2 text-sm font-medium text-invoice-ink text-${a}`}>{h === '#' || h === '' ? h : t(`grid.col.${h}`)}</th>
             ))}
           </tr>
         </thead>
@@ -150,10 +200,10 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
                       memory={memory}
                     />
                   </td>
-                  <td className="truncate px-2 font-mono text-sm text-ink-600">{r.item?.batchNo || ''}</td>
-                  <td className="px-2 font-mono text-sm text-ink-600">{r.item?.expiry || ''}</td>
+                  <td className="truncate px-2 font-mono text-sm text-invoice-ink">{r.item?.batchNo || ''}</td>
+                  <td className="px-2 font-mono text-sm text-invoice-ink">{r.item?.expiry || ''}</td>
                   <td className={`p-0 ${st.shortBy && !blockOverIssue ? '[&_input]:font-medium [&_input]:text-warn' : ''}`}>{r.item ? numInput(i, 'qty', r.qty, st.qtyInvalid || (!!st.shortBy && blockOverIssue)) : null}</td>
-                  <td className="p-0 text-sm text-ink-600">
+                  <td className="p-0 text-sm text-invoice-ink">
                     {r.item && (r.item.altUnits?.length ?? 0) > 0 ? (
                       <select
                         data-row={i}
@@ -162,20 +212,20 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
                         aria-label={t('grid.aria.unit', { n: i + 1 })}
                         onChange={(e) => patch(i, { unit: e.target.value === r.item!.unit ? '' : e.target.value })}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); focusCell(i, 'rate') } }}
-                        className={`${cell} cursor-pointer font-medium text-ink-900`}
+                        className={`${cell} cursor-pointer font-medium text-invoice-ink`}
                       >
                         {unitsOf(r.item).map((u) => <option key={u} value={u}>{u}</option>)}
                       </select>
                     ) : <span className="px-2">{r.item?.unit}</span>}
                   </td>
-                  <td className="num px-2 text-ink-600">{r.item ? formatAmount(r.item.mrp) : ''}</td>
+                  <td className="num px-2 text-invoice-ink">{r.item ? formatAmount(r.item.mrp) : ''}</td>
                   <td className="relative p-0">
                     {r.item ? numInput(i, 'rate', r.rate, st.rateInvalid) : null}
                     {/* the rate is always per the item's own unit, so when the line is sold in another unit say so */}
                     {r.item && (sellingUnit(r.item, r.unit)?.per ?? 1) !== 1 ? <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs text-ink-400">/{r.item.unit}</span> : null}
                   </td>
                   <td className="p-0">{r.item ? numInput(i, 'disc', r.disc, st.discInvalid) : null}</td>
-                  {showGst && <td className={`num px-2 ${taxApplicable ? 'text-ink-600' : 'text-ink-400'}`}>{r.item ? (taxApplicable ? `${r.item.gstPercent}%` : '-') : ''}</td>}
+                  {showGst && <td className={`num px-2 ${taxApplicable ? 'text-invoice-ink' : 'text-ink-400'}`}>{r.item ? (taxApplicable ? `${r.item.gstPercent}%` : '-') : ''}</td>}
                   <td className="num px-2 font-medium">{calc ? formatAmount(calc.total) : ''}</td>
                   <td className="p-0 text-center">
                     {r.item && (

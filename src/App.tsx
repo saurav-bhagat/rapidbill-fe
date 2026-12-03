@@ -1,3 +1,4 @@
+import { RecordsPage } from './admin/RecordsPage'
 import { Reports } from './pages/Reports'
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router-dom'
 import { ManageBusinesses } from '@/businesses/ManageBusinesses'
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
       { path: '/issues', element: <Issues /> },
       { path: '/inventory', element: <Inventory /> },
       { path: '/parties', element: <Parties /> },
+      { path: '/records', element: <RecordsPage /> },
       { path: '/reports', element: <Reports /> },
       { path: '/earn', element: <EarnPage /> },
       { path: '/settings', element: <SettingsPage /> },

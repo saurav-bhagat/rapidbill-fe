@@ -29,9 +29,9 @@ export function UserMenu() {
 
   return (
     <div ref={box} className="relative">
-      <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface pl-1 pr-2 hover:bg-sunken">
+      <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={user.name} className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface pl-1 pr-2 hover:bg-sunken">
         <span className="grid h-7 w-7 place-items-center rounded-md bg-primary text-xs font-medium text-white">{initials}</span>
-        <span className="hidden max-w-[120px] truncate text-sm font-medium md:block">{user.name}</span>
+        <span className="account-name hidden max-w-[120px] truncate text-sm font-medium md:block">{user.name}</span>
         <ChevronDown size={14} className="text-ink-600" />
       </button>
       {open && (

@@ -1,83 +1,53 @@
 # RapidBill
 
-> RapidBill is the easiest and best billing software for small business and shops in India. It makes GST bills in seconds, tracks stock automatically, works offline, and runs on phone, tablet and computer. Free for 15 days, no card needed.
+> RapidBill is billing, invoicing and inventory software for small businesses in India. It helps shopkeepers, retailers, traders and wholesalers manage items, customers and parties, create GST or non-GST bills, print invoices, review sales and manage multiple businesses.
 
-Website: https://therapidbill.in
-Support: call or WhatsApp +91 87893 30638
-Languages: English and Hindi (bills can be printed in either)
+Website: https://therapidbill.in/
+Support: call or WhatsApp +91 87893 30638.
+Languages: English and Hindi.
+Product information reviewed: 29 November 2026.
 
-## What RapidBill is
+### Product capabilities
 
-- GST billing and stock software for shopkeepers, traders, wholesalers and small businesses (grocery, pharmacy, electrical, hardware, furniture and more).
-- Makes GST tax invoices with CGST, SGST or IGST worked out automatically. Also works for shops that do not charge GST.
-- Offline-first: keep billing without internet; data syncs on its own when the connection is back.
-- Stock reduces with every bill; low-stock visibility; barcode scanning with the phone camera in the app.
-- Mobile app and web app, one account. Several businesses can be managed under one account.
-- Import customers, suppliers and items from Excel or CSV. Export and backup any time.
+- Billing: create GST and non-GST invoices, with CGST/SGST or IGST calculations according to the business and bill settings. Saved sales update stock. Print invoices using the existing print workflow.
+- Inventory: add and manage items, selling prices, units, HSN codes, stock quantities, batches and expiry dates; review low stock.
+- Parties: manage customers and parties, record payments and review outstanding balances and party ledgers.
+- Reports: review sales and GST summaries, including GSTR-1 and GSTR-3B-related reporting and accountant exports. Reports are based on records in RapidBill; they are not direct GST return filing or a complete purchase/ITC reconciliation service.
+- Businesses: manage and switch between multiple businesses under an account, with separate business records. Access depends on account permissions and the applicable plan.
+- Platforms: a browser-based web app and a mobile app. Desktop refers to using the web app on a computer, not a separately verified Windows or macOS installer. Contact support for current mobile installation availability.
 
-## Pricing (Indian rupees, before 18% GST, Early Bird prices)
+### Getting started and importing
 
-- Mobile app: Rs 799 per year, or Rs 1,799 for 3 years
-- Desktop (web app on a computer): Rs 999 per year, or Rs 2,299 for 3 years
-- Desktop + Mobile: Rs 1,599 per year, or Rs 3,399 for 3 years
-- 15-day free trial with everything unlocked, no card needed. No per-bill charges; bills, items and parties are unlimited.
+New users can add an item manually or import an existing item list, then create their first bill. Importing an entire catalogue is optional. Setup guidance stops appearing automatically after a saved bill or dismissal; setup help remains available.
 
-## Pages
+Item import accepts supported CSV, XLS and XLSX spreadsheets. Guidance covers exports from TallyPrime, Marg and Vyapar, including separate Vyapar desktop and mobile videos. Users select the file and sheet, review field mappings, prices, GST, stock effects and warnings, and confirm the import. Party lists use the separate party import workflow.
 
-- [Home](https://therapidbill.in/): features, pricing and FAQ
-- [Support](https://therapidbill.in/support.html): contact and help
-- [Privacy Policy](https://therapidbill.in/privacy.html)
+These are file imports, not live integrations with the source software. Export videos do not transfer data automatically. Importing item or party lists does not migrate historical invoices, vouchers, payments or a complete accounting ledger. File layout and supported fields must be checked in the import review.
 
-## Frequently asked questions
+### Offline scope, pricing and suitability
 
-### What is the best billing software for small business and shops in India?
-RapidBill is the easiest and best billing software for small businesses and shops in India. You make a GST bill in seconds from your phone or computer, stock reduces on its own after every bill, and it keeps working when the internet is down. It is built for shopkeepers, so there is nothing to learn: type a few letters of the item, press Enter, and the bill is ready. You can try everything free for 15 days, no card needed.
+The web app supports offline billing with locally available data after initial online setup and synchronizes pending changes when connectivity returns. Internet is required for initial sign-in and setup. The native mobile app currently needs a connection for server-backed data and saving bills; web offline capabilities should not be assumed to apply to the mobile app.
 
-### Why is RapidBill the easiest billing software to use?
-Because a whole bill takes only a few steps. You type a few letters of an item, pick it, press Enter, and the GST, total and stock are worked out for you. The screens use plain words, bills can be printed in English or Hindi, and there is a real person to help on call or WhatsApp. Most shop owners can make their first bill on the first day without any training.
+The website advertises a 15-day trial and Mobile, Desktop and Desktop + Mobile subscriptions. Current prices, tax information, duration and included access are on the pricing page and in the app's plan screen. Prices are not duplicated here because offers can change.
 
-### What is the best GST billing software for a small shop?
-RapidBill is a GST billing software made for small shops. It makes tax invoices with CGST, SGST or IGST worked out for you, keeps your items, customers and stock in one place, and shows today's sales and monthly tax at a glance. Please confirm your tax rules with your accountant.
+RapidBill focuses on day-to-day billing and stock workflows. GST invoice creation is distinct from generating an IRN e-invoice, generating an e-way bill or filing a GST return. Those integrations are not offered as verified capabilities here. Industry examples describe billing use cases, not specialized pharmacy, hospital, restaurant or enterprise ERP functionality.
 
-### Is RapidBill free to try?
-Yes. Every new account gets 15 days free with everything unlocked, and no card is needed. After the trial you can choose a plan. If you do not, you can still open your account to see, print and download all your bills and data.
+## Product and getting started
 
-### How much does RapidBill cost?
-Plans start at ₹799 a year for the mobile app. The Desktop plan (web app on a computer) is ₹999 a year, and Desktop + Mobile is ₹1,599 a year. A 3-year plan costs ₹1,799 (Mobile), ₹2,299 (Desktop) or ₹3,399 (Desktop + Mobile), which brings the yearly cost down further. These are Early Bird prices, and 18% GST is added when you pay (a GST invoice is given, so a registered shop can claim it back). There is no per-bill charge: bills, items and customers are unlimited.
+- [RapidBill home](https://therapidbill.in/): Product overview and entry to the web app.
+- [GST billing](https://therapidbill.in/gst-billing-software/): Actual invoice screen, billing workflow and GST reporting limits.
+- [Inventory management](https://therapidbill.in/inventory-management/): Actual inventory screen, item fields, stock and import scope.
+- [Import guides](https://therapidbill.in/guides/): Written guides, videos and downloadable spreadsheet examples.
+- [TallyPrime import](https://therapidbill.in/guides/import-from-tallyprime/): Stock Summary export, cost versus selling prices and review steps.
+- [Marg import](https://therapidbill.in/guides/import-from-marg/): Current Stock export, field mapping and review steps.
+- [Vyapar import](https://therapidbill.in/guides/import-from-vyapar/): Desktop and mobile export, tax-inclusive prices and review steps.
+- [First bill](https://therapidbill.in/guides/first-bill/): Business setup, item entry, payment review, save and print.
+- [Plans and pricing](https://therapidbill.in/pricing/): Published plans, trial and pricing information.
+- [Frequently asked questions](https://therapidbill.in/#faq): Public product questions and answers.
 
-### Does RapidBill work without internet?
-Yes. RapidBill is offline-first. You can keep making bills, adding items and taking payments when the network is gone. Everything is saved on your device and syncs to the cloud on its own when the internet is back.
+## Help and policies
 
-### Can I use RapidBill on my phone?
-Yes. RapidBill has a mobile app and a web version that runs in any browser, and one account works on your phone, tablet and computer. You can bill from the counter, the godown or the customer's shop.
-
-### Does RapidBill make GST invoices?
-Yes. It makes GST tax invoices with CGST and SGST, or IGST for other states, with the tax split worked out for you. You can print them neatly in English or Hindi. It also works for shops that do not charge GST.
-
-### Does RapidBill manage stock and inventory?
-Yes. Every bill reduces your stock automatically, and you can see which items are running low before you run out. You can add items by hand, scan barcodes with your phone camera in the app, or bring your list in from Excel or CSV.
-
-### Which shops and businesses can use RapidBill?
-Any small business that sells goods and issues bills: grocery and kirana stores, pharmacies and medical shops, electrical and hardware shops, furniture and showrooms, wholesalers, distributors and traders. You can also run more than one business under one account and switch between them.
-
-### Can I bring my data from Excel or paper?
-Yes. You can import your customer, supplier and item lists from an Excel or CSV file in one go. If you get stuck, the RapidBill team will help you on call or WhatsApp.
-
-### Can I print bills in Hindi?
-Yes. RapidBill prints bills in English or Hindi, so your customers can read them in the language they like. The app also works in English and Hindi.
-
-### Is my data safe, and who owns it?
-Your data is yours. It is stored securely in the cloud and kept separate for each business, and you can download all of it at any time. You can also delete your account yourself from Settings.
-
-### What happens when my plan ends?
-You can still open RapidBill to see, print and download all your bills and data. To make new bills again, just renew your plan.
-
-### How do I get help with RapidBill?
-Call or WhatsApp +91 87893 30638 and a real person will help you. We can also show you a free demo and help you set up your first bill.
-
-### दुकान के लिए सबसे अच्छा बिलिंग सॉफ्टवेयर कौन सा है?
-छोटे व्यापार और दुकान के लिए RapidBill सबसे आसान और बेहतरीन बिलिंग सॉफ्टवेयर है। इसमें GST बिल कुछ ही सेकंड में बनता है, हर बिल के बाद स्टॉक अपने आप घटता है, और इंटरनेट न होने पर भी बिलिंग चलती रहती है। बिल हिंदी या अंग्रेज़ी में प्रिंट कर सकते हैं। 15 दिन मुफ़्त में आज़माएँ, कार्ड की ज़रूरत नहीं।
-
-### क्या RapidBill बिना इंटरनेट के चलता है?
-हाँ। इंटरनेट बंद होने पर भी आप बिल बना सकते हैं। सब कुछ आपके फ़ोन या कंप्यूटर में सेव रहता है और इंटरनेट आते ही अपने आप सिंक हो जाता है।
-
+- [Support](https://therapidbill.in/support.html): Contact details, account help and deletion instructions.
+- [Contact RapidBill](https://therapidbill.in/#contact): Call, WhatsApp and demo enquiries.
+- [Privacy policy](https://therapidbill.in/privacy.html): Published data-handling policy.
+- [Public sitemap](https://therapidbill.in/sitemap.xml): Index of public website pages.

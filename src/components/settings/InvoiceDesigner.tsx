@@ -12,7 +12,7 @@ import { invoiceSample } from './invoiceSample'
 
 const GROUPS: { title: string; keys: InvoiceFieldKey[] }[] = [
   { title: 'header', keys: ['companyPhone', 'companyEmail', 'companyPan', 'partyGstin', 'partyAddress', 'placeOfSupply', 'reverseCharge', 'paymentMode', 'paymentDetails'] },
-  { title: 'columns', keys: ['hsn', 'batchExpiry', 'mrp', 'unit', 'baseQty', 'discount', 'taxable'] },
+  { title: 'columns', keys: ['hsn', 'batchExpiry', 'mrp', 'rate', 'unit', 'baseQty', 'discount', 'taxable'] },
   { title: 'summary', keys: ['hsnSummary', 'amountInWords'] },
   { title: 'footer', keys: ['bank', 'upi', 'upiQr', 'terms', 'signature'] },
 ]
@@ -29,7 +29,7 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
   const [section, setSection] = useState<string | null>('columns')
   const [pane, setPane] = useState<'settings' | 'preview'>('settings')
   const [mode, setMode] = useState<VoucherMode>('TAX_INVOICE')
-  const [zoom, setZoom] = useState('fit')
+  const [zoom, setZoom] = useState('0.85')
   const [readyLanguage, setReadyLanguage] = useState('')
   const [localeFailed, setLocaleFailed] = useState(false)
   const viewport = useRef<HTMLDivElement>(null)
@@ -67,9 +67,9 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
         <div><h2 className="text-xl font-medium text-heading">{t('preview.title')}</h2><p className="mt-1 max-w-2xl text-sm text-ink-600">{t('preview.intro')}</p></div>
         <Button variant="ghost" onClick={onProfile}>{t('preview.editBusiness')}</Button>
       </div>
-      <div className="lg:hidden"><Segmented label={t('preview.view')} value={pane} onChange={setPane} options={[{ value: 'settings', label: t('preview.settings') }, { value: 'preview', label: t('preview.preview') }]} /></div>
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
-        <div className={`min-w-0 space-y-3 ${pane === 'settings' ? '' : 'hidden'} lg:block`}>
+      <div className="invoice-pane-switch lg:hidden"><Segmented label={t('preview.view')} value={pane} onChange={setPane} options={[{ value: 'settings', label: t('preview.settings') }, { value: 'preview', label: t('preview.preview') }]} /></div>
+      <div className="invoice-designer-grid grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+        <div className={`invoice-settings-pane min-w-0 space-y-3 ${pane === 'settings' ? 'pane-active' : 'hidden'} lg:block`}>
           <section className="space-y-4 rounded-xl border border-line bg-surface p-4">
             <h3 className="flex items-center gap-2 font-medium text-heading"><SlidersHorizontal size={17} aria-hidden />{t('preview.pageSetup')}</h3>
             <div><span className="mb-2 block text-sm text-ink-600">{t('printing.paper')}</span><Segmented label={t('printing.paperLabel')} value={s.paperSize} onChange={(v) => onChange('paperSize', v)} options={[{ value: 'A4', label: t('printing.a4') }, { value: 'A5', label: t('printing.a5') }]} /></div>
@@ -90,12 +90,12 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
           ))}
           <p className="px-1 text-xs leading-relaxed text-ink-400">{t('invoiceFields.alwaysShown')}</p>
         </div>
-        <section aria-label={t('preview.preview')} className={`min-w-0 overflow-hidden rounded-xl border border-line bg-section shadow-card lg:sticky lg:top-0 ${pane === 'preview' ? '' : 'hidden'} lg:block`}>
+        <section aria-label={t('preview.preview')} className={`invoice-preview-pane min-w-0 overflow-hidden rounded-xl border border-line bg-section shadow-card lg:sticky lg:top-0 ${pane === 'preview' ? 'pane-active' : 'hidden'} lg:block`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
             <div><h3 className="flex items-center gap-2 font-medium text-heading"><Eye size={17} aria-hidden />{t('preview.live')}</h3><p className="mt-0.5 text-xs text-ink-400">{t('preview.sampleBadge')}</p></div>
             <div className="flex flex-wrap gap-2">
               <Select aria-label={t('preview.document')} value={mode} onChange={(e) => setMode(e.target.value as VoucherMode)} className="!w-auto max-w-full text-sm"><option value="TAX_INVOICE">{t('preview.invoice')}</option><option value="CHALLAN">{t('billing.challan')}</option></Select>
-              <Select aria-label={t('preview.zoom')} value={zoom} onChange={(e) => setZoom(e.target.value)} className="!w-auto text-sm"><option value="fit">{t('preview.fit')}</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option></Select>
+              <Select aria-label={t('preview.zoom')} value={zoom} onChange={(e) => setZoom(e.target.value)} className="!w-auto text-sm"><option value="fit">{t('preview.fit')}</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100%</option><option value="1.25">125%</option></Select>
             </div>
           </div>
           <div ref={viewport} tabIndex={0} aria-label={t('preview.canvas')} className="overflow-auto p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" style={{ height: 'clamp(320px, calc(100dvh - 380px), 780px)' }}>

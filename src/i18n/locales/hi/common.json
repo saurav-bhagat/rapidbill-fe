@@ -80,7 +80,8 @@
     "expandSidebar": "साइडबार खोलें",
     "collapseSidebar": "साइडबार छोटा करें",
     "collapse": "छोटा करें",
-    "keyboardShortcuts": "कीबोर्ड शॉर्टकट"
+    "keyboardShortcuts": "कीबोर्ड शॉर्टकट",
+    "tools": "टूल्स"
   },
   "ui": {
     "typeToConfirm": "पक्का करने के लिए <w>{{word}}</w> टाइप करें"
@@ -177,5 +178,12 @@
     "callSupport": "ग्राहक सहायता को कॉल करें",
     "whatsapp": "WhatsApp सहायता",
     "needHelp": "मदद चाहिए? कॉल करें"
+  },
+  "responsive": {
+    "tools": "टूल्स",
+    "filters": "फ़िल्टर",
+    "more": "और विकल्प",
+    "clearFilters": "फ़िल्टर हटाएँ",
+    "export": "एक्सपोर्ट"
   }
 }

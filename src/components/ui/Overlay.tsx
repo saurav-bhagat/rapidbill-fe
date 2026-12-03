@@ -41,12 +41,12 @@ export function Overlay({ open, onClose, title, children, footer, variant = 'mod
         aria-modal="true"
         aria-label={title}
         style={{ width: width ?? (isDrawer ? '440px' : '560px') }}
-        className={`relative flex max-h-full max-w-[calc(100vw-2rem)] flex-col bg-surface shadow-float outline-none ${
+        className={`overlay-panel relative flex max-h-full max-w-[calc(100vw-2rem)] flex-col bg-surface shadow-float outline-none ${
           isDrawer ? 'ml-auto h-full border-l border-line' : 'm-auto max-h-[85vh] rounded-lg border border-line'
         }`}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between rounded-t-lg border-b border-line bg-section px-4">
-          <h2 className="text-lg font-medium">{title}</h2>
+        <header className="flex min-h-12 shrink-0 gap-2 py-2 items-center justify-between rounded-t-lg border-b border-line bg-section px-4">
+          <h2 className="min-w-0 break-words text-lg font-medium">{title}</h2>
           <button onClick={onClose} className="flex items-center gap-2 rounded p-1 text-ink-400 hover:bg-sunken hover:text-ink-900" aria-label={t('actions.close')}>
             <Keycap combo="escape" />
             <X size={16} />
