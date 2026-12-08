@@ -81,6 +81,24 @@
 
 /* Respond to usable workspace width, including the space occupied by navigation. */
 @media screen {
+  /* Follow existing focus/selection without changing row sizes or keyboard behavior. */
+  .billing-row:focus-within { background: rgb(var(--primary-soft)); }
+  .billing-row:focus-within > td:first-child {
+    box-shadow: inset 3px 0 rgb(var(--primary-hover));
+    color: rgb(var(--primary-hover));
+    font-weight: 500;
+  }
+  .billing-row :is(input[data-col], select[data-col]):focus {
+    background: rgb(var(--surface));
+    box-shadow: inset 0 0 0 2px rgb(var(--primary-hover));
+  }
+  .billing-row input[aria-invalid='true']:focus {
+    box-shadow: inset 0 0 0 2px rgb(var(--danger));
+  }
+  .billing-item-option[data-hl='true'] {
+    background: rgb(var(--nav-active) / .5);
+    box-shadow: inset 3px 0 rgb(var(--primary-hover));
+  }
   .sidebar-dimmer { display: none; }
   .app-workspace { container: workspace / inline-size; }
   .responsive-group, .responsive-group-content { display: contents; }

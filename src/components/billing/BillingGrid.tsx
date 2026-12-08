@@ -177,7 +177,7 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
             return (
               <Fragment key={r.key}>
                 <tr
-                  className="h-8 border-b border-line focus-within:bg-primary-soft/40 [&_input:focus]:shadow-[inset_0_0_0_2px_rgb(var(--primary))]"
+                  className="billing-row h-8 border-b border-line"
                   onFocusCapture={() => onActive(i)}
                 >
                   <td className="text-center text-sm text-ink-400">

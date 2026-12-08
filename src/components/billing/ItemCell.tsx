@@ -146,7 +146,7 @@ export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdv
                 data-hl={n === hl}
                 onMouseMove={() => n !== hl && setHl(n)}
                 onClick={() => pick(i)}
-                className={`grid min-h-9 cursor-default ${cols} items-center gap-x-2 px-3 py-1 ${n === hl ? 'bg-primary-soft' : ''}`}
+                className={`billing-item-option grid min-h-9 cursor-default ${cols} items-center gap-x-2 px-3 py-1`}
               >
                 <span className="break-words font-medium leading-snug" title={i.name}>{i.name}</span>
                 <span className="font-mono text-sm text-ink-600">{i.code}</span>
