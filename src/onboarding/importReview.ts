@@ -20,15 +20,27 @@ export function parseImportCorrection(price: string, gst: string, gstEnabled: bo
   return correction
 }
 
-/** Do not alter matching, stock deltas, identifiers, skip/error handling or any monetary calculations. */
+/** Preserve matching and stock; an explicit GST correction re-derives an inclusive source price once. */
 export function applyImportCorrections(rows: PreviewRow[], corrections: Record<number, ImportCorrection>, gstEnabled: boolean): PreviewRow[] {
   return rows.map((row) => {
     const c = corrections[row.line]
     if (!c || (row.action !== 'create' && row.action !== 'update')) return row
     const patch = { ...(c.issueRate !== undefined && { issueRate: c.issueRate }), ...(gstEnabled && c.gstPercent !== undefined && { gstPercent: c.gstPercent }) }
-    return { ...row, data: { ...row.data, ...patch }, warnings: row.warnings.filter((w) => !(
+    if (patch.gstPercent !== undefined && patch.issueRate === undefined && row.inclusiveIssueRate !== undefined) {
+      patch.issueRate = Math.round(row.inclusiveIssueRate * 100 / (100 + patch.gstPercent))
+    }
+    return { ...row, ...(patch.gstPercent !== undefined && { gstIssue: undefined }), data: { ...row.data, ...patch }, warnings: row.warnings.filter((w) => !(
       (patch.issueRate !== undefined && ['warn.rateZero', 'warn.rateFromMrp'].includes(w.key)) ||
-      (patch.gstPercent !== undefined && ['warn.gstMissing', 'warn.gstSlab'].includes(w.key))
+      (patch.gstPercent !== undefined && (['warn.gstMissing', 'warn.gstDefault', 'warn.gstSlab'].includes(w.key) || (w.key === 'warn.notNumber' && w.params?.label === 'gstPercent')))
     )) }
   })
+}
+
+/** One shared gate for the UI and submit handler; 0% is resolved, absent/invalid rates are not. */
+export function importGstReview(rows: PreviewRow[]) {
+  const active = rows.filter((r) => r.action === 'create' || r.action === 'update')
+  return {
+    missing: active.filter((r) => r.action === 'create' && r.warnings.some((w) => w.key === 'warn.gstMissing' || w.key === 'warn.gstDefault')).length,
+    unresolved: active.filter((r) => r.gstIssue || (r.action === 'create' && r.data.gstPercent === undefined)).length,
+  }
 }

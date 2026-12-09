@@ -1,17 +1,19 @@
+import { itemTaxPatch, validTaxCategory, taxCategoryOf, type TaxCategory } from './gstCompliance'
+import { validGstRate } from './gstDefaults'
 import { ITEM_TEXT_LIMITS, textLimitErrors } from './inputLimits'
 import { nextItemCode, type Msg } from './itemForm'
 import { toPaise } from './money'
 import { roundQty } from './qty'
-import { DEFAULT_GST, GST_SLABS, UNITS, type Item, type Meta, type Unit } from '@/services/types'
+import { GST_SLABS, UNITS, type Item, type Meta, type Unit } from '@/services/types'
 
 export type { Msg }
-export type FieldKey = 'name' | 'code' | 'category' | 'hsn' | 'unit' | 'altUnit' | 'altPer' | 'batchNo' | 'expiry' | 'mrp' | 'purchaseRate' | 'issueRate' | 'gstPercent' | 'currentStock' | 'lowStockThreshold' | 'priceInclTax'
+export type FieldKey = 'name' | 'code' | 'category' | 'hsn' | 'unit' | 'altUnit' | 'altPer' | 'batchNo' | 'expiry' | 'mrp' | 'purchaseRate' | 'issueRate' | 'gstPercent' | 'taxCategory' | 'currentStock' | 'lowStockThreshold' | 'priceInclTax'
 export const FIELDS: { key: FieldKey; label: string; required?: boolean }[] = [
   { key: 'name', label: 'Item name', required: true }, { key: 'code', label: 'Item code / SKU' }, { key: 'category', label: 'Category / Company' },
   { key: 'hsn', label: 'HSN / SAC' }, { key: 'unit', label: 'Unit' }, { key: 'altUnit', label: 'Also sold in (unit)' }, { key: 'altPer', label: 'How many per 1 item unit' }, { key: 'batchNo', label: 'Batch no.' }, { key: 'expiry', label: 'Expiry' },
-  { key: 'mrp', label: 'MRP' }, { key: 'purchaseRate', label: 'Purchase rate' }, { key: 'issueRate', label: 'Issue / sale rate' },
-  { key: 'gstPercent', label: 'GST %' }, { key: 'currentStock', label: 'Current stock' }, { key: 'lowStockThreshold', label: 'Low stock alert' },
-  { key: 'priceInclTax', label: 'Sale rate includes GST (Y/N)' },
+  { key: 'mrp', label: 'MRP' }, { key: 'purchaseRate', label: 'Purchase rate' }, { key: 'issueRate', label: 'Selling price' },
+  { key: 'gstPercent', label: 'GST %' }, { key: 'taxCategory', label: 'Tax type' }, { key: 'currentStock', label: 'Current stock' }, { key: 'lowStockThreshold', label: 'Low stock alert' },
+  { key: 'priceInclTax', label: 'Selling price includes GST (Y/N)' },
 ]
 
 export type Cell = string | number | boolean | Date | null | undefined
@@ -32,6 +34,7 @@ const SYN: Record<FieldKey, string[]> = {
   mrp: ['mrp', 'defaultmrp', 'maxretailprice', 'maxrp'],
   purchaseRate: ['closingbalancerate', 'closingrate', 'prate', 'purchaserate', 'purchaseprice', 'cost', 'costprice', 'lastpurchaserate', 'purrate', 'buyrate', 'costrate', 'lpr'],
   issueRate: ['srate', 'salerate', 'salesprice', 'sellingprice', 'rate', 'issuerate', 'saleprice', 'sprice', 'salesrate', 'sellrate', 'saleprice'],
+  taxCategory: ['taxtype', 'taxcategory', 'gsttype'],
   gstPercent: ['gst', 'gstpercent', 'gstrate', 'taxrate', 'tax', 'gstper', 'gstpct', 'igst'],
   currentStock: ['currentstockquantity', 'closingbalancequantity', 'closingbalanceqty', 'closingquantity', 'closingstock', 'clstock', 'clqty', 'closingqty', 'stock', 'qty', 'quantity', 'currentstock', 'balance', 'onhand', 'clstk', 'closing', 'stockqty', 'balqty'],
   lowStockThreshold: ['minimumstockquantity', 'minimumstock', 'lowstock', 'reorderlevel', 'minstock', 'lowstockalert', 'minqty', 'reorderqty', 'minlevel'],
@@ -214,7 +217,7 @@ export function parseExpiry(c: Cell): string | '' | null {
 export type ItemData = Omit<Item, keyof Meta>
 export type DuplicateMode = 'UPSERT' | 'SKIP'
 export type StockMode = 'REPLACE' | 'ADD'
-export interface ImportOptions { mode: DuplicateMode; stockMode: StockMode; /** false = non-GST business: new items default to 0% without a warning */ gstEnabled?: boolean }
+export interface ImportOptions { mode: DuplicateMode; stockMode: StockMode; /** false = non-GST business: new items default to 0% without a warning */ gstEnabled?: boolean; /** Explicit choice, only for new items with missing GST. */ missingGstPercent?: number | null }
 
 export interface PreviewRow {
   /** 1-based row number in the sheet, for pointing at problems */
@@ -226,6 +229,10 @@ export interface PreviewRow {
   /** blocking text for error/skip, informational for others */
   note?: Msg
   warnings: Msg[]
+  /** Unresolved GST blocks importing until reviewed. */
+  gstIssue?: 'missing' | 'invalid'
+  /** Original tax-inclusive price, used when reviewing the GST rate. Never persisted. */
+  inclusiveIssueRate?: number
   matchId?: string
   /** Fields to write. For updates, only fields present in the file. */
   data: Partial<ItemData>
@@ -255,7 +262,7 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     if (r.every((c) => text(c) === '')) return
     const name = text(get(r, 'name'))
     const warnings: Msg[] = []
-    const base = { line, name, code: text(get(r, 'code')), batch: text(get(r, 'batchNo')), warnings }
+    const base: Pick<PreviewRow, 'line' | 'name' | 'code' | 'batch' | 'warnings' | 'gstIssue'> = { line, name, code: text(get(r, 'code')), batch: text(get(r, 'batchNo')), warnings }
     if (!name) { out.push({ ...base, action: 'error', note: { key: 'row.nameEmpty' }, data: {} }); return }
     const overLimit = Object.values(textLimitErrors({ name, code: base.code.toUpperCase(), category: text(get(r, 'category')), batchNo: base.batch }, ITEM_TEXT_LIMITS))[0]
     if (overLimit !== undefined) { out.push({ ...base, action: 'error', note: { key: 'row.tooLong', params: { max: overLimit } }, data: {} }); return }
@@ -303,6 +310,10 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
       if ((GST_SLABS as readonly number[]).includes(gst)) data.gstPercent = gst
       else { warnings.push({ key: 'warn.gstSlab', params: { value: gst } }); gst = undefined }
     }
+    if (opts.gstEnabled !== false && g0 !== undefined && data.gstPercent === undefined) base.gstIssue = 'invalid'
+    const category = text(get(r, 'taxCategory')).trim().toUpperCase().replace(/[ -]/g, '_')
+    if (['TAXABLE', 'NIL_RATED', 'EXEMPT', 'NON_GST', 'UNCLASSIFIED'].includes(category)) data.taxCategory = category as TaxCategory
+    else if (category) warnings.push({ key: 'warn.taxCategoryInvalid' })
     const low = num('lowStockThreshold', 'lowStockAlert')
     if (low !== undefined && low >= 0) data.lowStockThreshold = low
     const q = parseQty(get(r, 'currentStock'))
@@ -322,18 +333,20 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     const nb = `${name.toLowerCase()}|${base.batch.toLowerCase()}`
     const hit = (code && byCode.get(code.toLowerCase())) || byNameBatch.get(nb)
     if (data.altUnits?.[0] && data.altUnits[0].unit === (data.unit ?? (hit ? hit.unit : 'PCS'))) { warnings.push({ key: 'warn.altSame', params: { value: data.altUnits[0].unit } }); delete data.altUnits }
-    // RapidBill keeps the sale rate before GST: take GST out of a tax-inclusive price
-    let taxOut = false
-    const exclusive = (g: number | undefined) => { if (inclusive && !taxOut && data.issueRate !== undefined && g !== undefined && g > 0) { taxOut = true; data.issueRate = Math.round(data.issueRate * 100 / (100 + g)) } }
-    if (hit) exclusive(data.gstPercent ?? hit.gstPercent)
     const claimKey = hit ? hit.id : (code && createdKeys.get(code.toLowerCase())) || createdKeys.get(nb)
 
     if (claimKey) {
       const first = claimed.get(claimKey)
       if (first) { // second row for the same target
         if (opts.mode === 'SKIP') { out.push({ ...base, action: 'skip', note: { key: 'note.duplicateOf', params: { row: first.line } }, data: {} }); return }
-        exclusive(data.gstPercent ?? first.data.gstPercent)
+        if (data.issueRate !== undefined) first.inclusiveIssueRate = inclusive ? data.issueRate : undefined
         Object.assign(first.data, data)
+        if (base.gstIssue === 'invalid') first.gstIssue = 'invalid'
+        else if (data.gstPercent !== undefined) {
+          first.gstIssue = undefined
+          first.warnings = first.warnings.filter((w) => !['warn.gstMissing', 'warn.gstDefault', 'warn.gstSlab'].includes(w.key) && !(w.key === 'warn.notNumber' && w.params?.label === 'gstPercent'))
+        }
+        first.warnings.push(...warnings)
         if (stock !== undefined) {
           first.stock = opts.stockMode === 'ADD' ? roundQty((first.stock ?? 0) + stock) : stock
           if (first.action === 'update') first.stockDelta = opts.stockMode === 'ADD' ? roundQty((first.stockDelta ?? 0) + stock) : roundQty(stock - (items.get(first.matchId!)?.currentStock ?? 0))
@@ -344,7 +357,7 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
       }
       if (hit) {
         if (opts.mode === 'SKIP') { out.push({ ...base, code: hit.code, action: 'skip', note: { key: 'note.exists' }, data: {} }); return }
-        const row: PreviewRow = { ...base, code: hit.code, action: 'update', matchId: hit.id, data, stock }
+        const row: PreviewRow = { ...base, code: hit.code, action: 'update', matchId: hit.id, data, stock, ...(inclusive && { inclusiveIssueRate: data.issueRate }) }
         if (stock !== undefined) row.stockDelta = opts.stockMode === 'ADD' ? stock : roundQty(stock - hit.currentStock)
         claimed.set(hit.id, row); out.push(row)
         return
@@ -364,29 +377,51 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     }
     if (data.gstPercent === undefined) {
       if (opts.gstEnabled === false) data.gstPercent = 0
-      else { data.gstPercent = DEFAULT_GST; warnings.push({ key: 'warn.gstMissing' }) }
+      else if (!base.gstIssue) {
+        if (validGstRate(opts.missingGstPercent)) {
+          data.gstPercent = opts.missingGstPercent
+          warnings.push({ key: 'warn.gstDefault', params: { value: opts.missingGstPercent } })
+        } else {
+          base.gstIssue = 'missing'
+          warnings.push({ key: 'warn.gstMissing' })
+        }
+      }
     }
-    exclusive(data.gstPercent)
     const full: Partial<ItemData> = {
       category: '', hsn: '', unit: 'PCS', batchNo: '', expiry: '', mrp: 0, purchaseRate: 0, lowStockThreshold: 10, ...data, code: finalCode,
     }
-    const row: PreviewRow = { ...base, code: finalCode, action: 'create', data: full, stock: stock ?? 0 }
+    const row: PreviewRow = { ...base, code: finalCode, action: 'create', data: full, stock: stock ?? 0, ...(inclusive && { inclusiveIssueRate: data.issueRate }) }
     const key = `new:${seq++}`
     claimed.set(key, row)
     createdKeys.set(finalCode.toLowerCase(), key); createdKeys.set(nb, key)
     out.push(row)
   })
-  return out
+  // Convert only the final merged price using the final rate. Unknown GST stays unresolved.
+  return out.map((row) => {
+    if (row.action === 'skip' || row.action === 'error') return row
+    if (row.warnings.some(w => w.key === 'warn.taxCategoryInvalid')) row.action = 'error'
+    const gst = row.data.gstPercent ?? (row.matchId ? items.get(row.matchId)?.gstPercent : undefined)
+    const existing = row.matchId ? items.get(row.matchId) : undefined
+    if (existing) row.data = itemTaxPatch(existing, row.data)
+    const category = row.data.taxCategory ?? existing?.taxCategory
+    if (gst !== undefined && !validTaxCategory(gst, category)) { row.action = 'error'; row.warnings.push({ key: 'warn.taxCategoryInvalid' }) }
+    if (gst === 0 && !taxCategoryOf(gst, category)) row.warnings.push({ key: 'warn.taxCategory' })
+    if (!row.gstIssue) row.warnings = row.warnings.filter((w) => w.key !== 'warn.gstMissing')
+    if (row.inclusiveIssueRate !== undefined && gst !== undefined && !row.gstIssue) {
+      row.data.issueRate = Math.round(row.inclusiveIssueRate * 100 / (100 + gst))
+    }
+    return row
+  })
 }
 
 export const SAMPLE_CSV = [
   'Stock & Sales Report - Closing Stock',
   'Shree Ganesh Traders    As on 19-11-2026',
   'Item Name,Pack,Company,HSN,Batch,Exp,MRP,P.Rate,S.Rate,GST%,Cl.Stock',
-  'Paracetamol 500mg Tab,10x10,Cipla,30049099,PCM2411,08/27,28.50,17.00,23.00,12,240',
-  'Azithromycin 500mg Tab,1x3,Zydus,30042099,AZ50331,11/26,118.00,71.00,96.00,12,8',
+  'Paracetamol 500mg Tab,10x10,Cipla,30049099,PCM2411,08/27,28.50,17.00,23.00,5,240',
+  'Azithromycin 500mg Tab,1x3,Zydus,30042099,AZ50331,11/26,118.00,71.00,96.00,5,8',
   'Surf Excel Easy Wash 1kg,1kg,HUL,34022090,,,135.00,98.00,118.00,18,120',
   'Tata Salt 1kg,1kg,Tata Consumer,25010020,,,28.00,21.00,25.00,0,500',
-  'Gel Pen Blue (Box of 10),Box,Reynolds,96081019,,,100.00,62.00,85.00,12,55',
+  'Gel Pen Blue (Box of 10),Box,Reynolds,96081019,,,100.00,62.00,85.00,18,55',
   'Total,,,,,,,,,,923',
 ].join('\n')

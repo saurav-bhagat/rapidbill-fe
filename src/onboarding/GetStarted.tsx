@@ -11,6 +11,7 @@ import { supportWhatsApp } from '@/lib/support'
 import { services, type Item, type Settings } from '@/services'
 import { ImportWizard } from '@/components/inventory/ImportWizard'
 import { ItemFormDrawer } from '@/components/inventory/ItemFormDrawer'
+import { StarterCatalogue } from '@/components/inventory/StarterCatalogue'
 import { Button } from '@/components/ui/Button'
 import { LoadFailed } from '@/components/ui/LoadFailed'
 
@@ -20,7 +21,7 @@ export function GetStarted({ items, settings, refresh, onDismiss, helpOnly = fal
   const { t } = useTranslation('onboarding')
   const navigate = useNavigate()
   const canWrite = useLicense()?.canWrite ?? true
-  const [panel, setPanel] = useState<'import' | 'item' | null>(null)
+  const [panel, setPanel] = useState<'import' | 'item' | 'starter' | null>(null)
   const [result, setResult] = useState<{ created: number; updated: number }>()
   const profileReady = !!settings.address.trim() && !!settings.stateCode
   const startBill = () => { if (canWrite) navigate(helpOnly ? '/issue/new' : '/issue/new?setup=1') }
@@ -47,6 +48,7 @@ export function GetStarted({ items, settings, refresh, onDismiss, helpOnly = fal
               <Button className="mt-auto !h-auto min-h-10 !whitespace-normal py-2" disabled={!canWrite} onClick={() => setPanel('item')}>{t('welcome.manual')}</Button>
             </section>
           </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-section p-4"><p className="text-sm text-ink-600">{t('starter.intro', { ns: 'inventory' })}</p><Button disabled={!canWrite} onClick={() => setPanel('starter')}>{t('starter.title', { ns: 'inventory' })}</Button></div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
             <a href={supportWhatsApp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-primary hover:underline"><CircleHelp size={16} />{t('welcome.help')}</a>
             <Button variant="ghost" className="!h-auto !whitespace-normal" disabled={!canWrite} onClick={startBill}>{t('welcome.billNow')} <ArrowRight size={15} /></Button>
@@ -58,6 +60,7 @@ export function GetStarted({ items, settings, refresh, onDismiss, helpOnly = fal
         </div>
       </section>
       <ImportWizard open={panel === 'import'} items={items} onClose={() => setPanel(null)} onDone={(r) => { setPanel(null); setResult(r); refresh() }} />
+      {panel === 'starter' && <StarterCatalogue onClose={() => setPanel(null)} onDone={refresh} />}
       <ItemFormDrawer open={panel === 'item'} simple existingItems={items} onClose={() => setPanel(null)} onSaved={() => { setPanel(null); setResult(undefined); refresh() }} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { sellerForDocument } from '@/lib/gstCompliance'
 import { useMemo } from 'react'
 import i18n from '@/i18n'
 import { invoiceFieldsOf } from '@/lib/invoiceFields'
@@ -18,10 +19,11 @@ const n = 'text-right tabular-nums font-mono'
  * The credit note (or plain sales return for a bill without GST) handed to the customer: which bill it is against, what came back,
  * the tax on it, and how the money was settled. Black on white in the business's print language, like the invoice.
  */
-export function CreditNoteView({ ret: r, settings: s, paper, sheet }: Props) {
+export function CreditNoteView({ ret: r, settings: currentSettings, paper, sheet }: Props) {
+  const s = sellerForDocument(currentSettings, r)
   const lang = s.printLanguage ?? 'en'
   const t = useMemo(() => i18n.getFixedT(lang, 'invoice'), [lang])
-  const f = invoiceFieldsOf(s)
+  const f = invoiceFieldsOf(s, r)
   const a4 = paper === 'A4'
   const taxed = r.taxApplicable
   return (
@@ -69,7 +71,7 @@ export function CreditNoteView({ ret: r, settings: s, paper, sheet }: Props) {
             <th className={th}>{t('cols.description')}</th>
             {f.hsn && <th className={th}>{t('cols.hsn')}</th>}
             <th className={`${th} text-right`}>{t('cols.qty')}</th>
-            <th className={`${th} text-right`}>{t('cols.rate')}</th>
+            <th className={`${th} text-right`}>{t(r.rateTaxMode === 'INCLUSIVE' && taxed ? 'rateMode.rateInclusive' : 'cols.rate')}</th>
             <th className={`${th} text-right`}>{taxed ? t('cols.taxable') : t('cols.amount')}</th>
             {taxed && <th className={`${th} text-right`}>{t('cols.gst')}</th>}
             <th className={`${th} text-right`}>{t('cols.total')}</th>

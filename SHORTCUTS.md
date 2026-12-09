@@ -3,9 +3,9 @@
 
 Press `?` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ Cmd** on Mac. Every action also works with the mouse.
 
-## The fast path: issuing stock without touching the mouse
+## The fast path: billing without touching the mouse
 
-1. `Alt+K` opens a new Stock Issue. The voucher number and today's date are already filled in.
+1. `Alt+K` opens a new bill. The bill number and today's date are already filled in.
 2. The cursor is on **Party**. Type to search, `Enter` to pick (or just `Enter` for cash / counter).
 3. Type part of an item name, code or batch, `↑ ↓` to choose, `Enter`.
 4. Type **Qty**, `Enter`. Check **Rate**, `Enter`. Type **Disc %**, `Enter`. The row is committed and the cursor drops to the next row.
@@ -20,13 +20,13 @@ Press `?` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ 
 | Windows / Linux | Mac | Where | Does |
 |---|---|---|---|
 | `Alt+H` | `⌥H` | Anywhere | Home (dashboard) |
-| `Alt+K` | `⌥K` | Anywhere | New Stock Issue |
-| `Alt+R` | `⌥R` | Anywhere | Stock Issue Register |
-| `Alt+I` | `⌥I` | Anywhere | Inventory Master |
-| `Alt+P` | `⌥P` | Anywhere | Parties & Departments |
+| `Alt+K` | `⌥K` | Anywhere | New bill |
+| `Alt+R` | `⌥R` | Anywhere | Bills & challans |
+| `Alt+I` | `⌥I` | Anywhere | Items & stock |
+| `Alt+P` | `⌥P` | Anywhere | Parties |
 | `Alt+G` | `⌥G` | Anywhere | GST reports for the accountant |
 | `Alt+E` | `⌥E` | Anywhere | Earn with RapidBill (referrals) |
-| `Alt+L` | `⌥L` | Anywhere | Plans & License |
+| `Alt+L` | `⌥L` | Anywhere | My plan |
 | `Alt+S` | `⌥S` | Anywhere | Settings |
 | `Alt+B` | `⌥B` | Anywhere | Open the business switcher |
 | `Alt+1` or `Alt+2` or `Alt+3` or `Alt+4` or `Alt+5` | `⌥1` or `⌥2` or `⌥3` or `⌥4` or `⌥5` | Anywhere | Open the 1st to 5th business |
@@ -45,8 +45,8 @@ Press `?` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ 
 | `Del` or `Alt+Del` | `Del` or `⌥Del` | Billing screen | Remove line (Delete on a chosen item cell, Alt+Delete from any cell of the row) |
 | `F4` | `F4` | Billing screen | Jump to bill discount (5% or an amount) |
 | `Ctrl+S` or `F10` or `Ctrl+W` | `⌘S` or `F10` or `⌘W` | Billing screen | Save & preview print (Ctrl+W is best effort, see browser limits) |
-| `Ctrl+Enter` | `⌘↵` | Billing screen | Save & start next voucher |
-| `Esc` | `Esc` | Billing screen | Close an open picker, otherwise discard voucher (asks first) |
+| `Ctrl+Enter` | `⌘↵` | Billing screen | Save & start next bill |
+| `Esc` | `Esc` | Billing screen | Close an open picker, otherwise discard bill (asks first) |
 
 ### Lists
 
@@ -54,18 +54,18 @@ Press `?` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ 
 |---|---|---|---|
 | `/` | `/` | Lists and Settings (not while typing in a field) | Focus search |
 | `↑` or `↓` | `↑` or `↓` | Lists and Settings (not while typing in a field) | Move through rows (PgUp, PgDn, Home, End too) |
-| `Enter` | `↵` | Lists and Settings (not while typing in a field) | Open row: stock movement (Inventory), edit (Parties), view & print (Register) |
-| `N` | `N` | Lists and Settings (not while typing in a field) | New item, party or voucher (also from Home) |
-| `E` | `E` | Lists and Settings (not while typing in a field) | Edit selected row (Inventory, Parties, Register) |
-| `A` | `A` | Lists and Settings (not while typing in a field) | Adjust stock of selected item (Inventory) |
-| `I` | `I` | Lists and Settings (not while typing in a field) | Import inventory from a file (Inventory) |
+| `Enter` | `↵` | Lists and Settings (not while typing in a field) | Open row: stock history (Items & stock), edit (Parties), view & print (Bills) |
+| `N` | `N` | Lists and Settings (not while typing in a field) | New item, party or bill (also from Home) |
+| `E` | `E` | Lists and Settings (not while typing in a field) | Edit selected row (Items & stock, Parties, Bills) |
+| `A` | `A` | Lists and Settings (not while typing in a field) | Adjust stock of selected item (Items & stock) |
+| `I` | `I` | Lists and Settings (not while typing in a field) | Import inventory from a file (Items & stock) |
 | `R` | `R` | Lists and Settings (not while typing in a field) | Receive a payment from the selected party (Parties) |
 | `S` | `S` | Lists and Settings (not while typing in a field) | Statement of the selected party (Parties) |
 | `Del` | `Del` | Lists and Settings (not while typing in a field) | Delete selected party (Parties) |
-| `P` | `P` | Lists and Settings (not while typing in a field) | View / print selected voucher (Register) |
-| `C` | `C` | Lists and Settings (not while typing in a field) | Cancel selected voucher (Register) |
-| `T` | `T` | Lists and Settings (not while typing in a field) | Return items from the selected voucher: a credit note (Register) |
-| `Ctrl+D` | `⌘D` | Lists and Settings (not while typing in a field) | Duplicate selected voucher (Register) |
+| `P` | `P` | Lists and Settings (not while typing in a field) | View / print selected bill (Bills) |
+| `C` | `C` | Lists and Settings (not while typing in a field) | Cancel selected bill (Bills) |
+| `T` | `T` | Lists and Settings (not while typing in a field) | Return items from the selected bill: a credit note (Bills) |
+| `Ctrl+D` | `⌘D` | Lists and Settings (not while typing in a field) | Duplicate selected bill (Bills) |
 | `Ctrl+S` | `⌘S` | Lists and Settings (not while typing in a field) | Save settings (Settings) |
 
 ### Dialogs
@@ -86,7 +86,7 @@ Press `?` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ 
 
 Browsers reserve a few keys for themselves.
 
-- **`Ctrl+W` cannot be relied on.** Chrome, Edge, Firefox and Safari close the tab before the page sees the key. RapidBill listens for it anyway, but use `Ctrl+S` or `F10` to save and print. If the tab does close on an unsaved voucher the browser asks before leaving.
-- `Ctrl+D` (Duplicate in the Register) normally bookmarks the page. RapidBill overrides it there; if your browser still shows the bookmark bar, use the **Duplicate** button.
+- **`Ctrl+W` cannot be relied on.** Chrome, Edge, Firefox and Safari close the tab before the page sees the key. RapidBill listens for it anyway, but use `Ctrl+S` or `F10` to save and print. If the tab does close on an unsaved bill the browser asks before leaving.
+- `Ctrl+D` (Duplicate in Bills & challans) normally bookmarks the page. RapidBill overrides it there; if your browser still shows the bookmark bar, use the **Duplicate** button.
 - `Ctrl+P` is overridden in the invoice preview so it prints the invoice, not the app.
 - Function keys can be captured by the OS on some laptops (brightness, volume). Hold **Fn** or change the keyboard setting if `F2`, `F4` or `F10` seem to do nothing.

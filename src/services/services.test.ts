@@ -58,7 +58,7 @@ describe('gstin', () => {
     const body = '29ABCDE1234F1Z'
     const good = body + gstinCheckDigit(body)
     expect(checkGstin(good)).toEqual({ stateCode: '29' })
-    expect(checkGstin(body + (good.endsWith('A') ? 'B' : 'A')).warning).toBeTruthy()
+    expect(checkGstin(body + (good.endsWith('A') ? 'B' : 'A')).error).toBeTruthy()
     expect(checkGstin('123').error).toBeTruthy()
     expect(checkGstin('99ABCDE1234F1Z5').error).toMatch(/state/i)
     expect(checkGstin('')).toEqual({})
@@ -75,9 +75,9 @@ describe('item form', () => {
     expect(formatExpiryInput('08')).toBe('08')
   })
   it('validates required fields, codes and ranges', () => {
-    const bad = validateItemDraft({ ...emptyDraft('ITM-1001'), hsn: '12', expiry: '13/27' }, ['ITM-1001'])
+    const bad = validateItemDraft({ ...emptyDraft('ITM-1001'), gstPercent: '18', hsn: '12', expiry: '13/27' }, ['ITM-1001'])
     expect(Object.keys(bad.errors).sort()).toEqual(['code', 'expiry', 'hsn', 'issueRate', 'name'])
-    const ok = validateItemDraft({ ...emptyDraft('ITM-1002'), name: ' Soap ', issueRate: '1,250.50', mrp: '1000' }, [])
+    const ok = validateItemDraft({ ...emptyDraft('ITM-1002'), gstPercent: '18', name: ' Soap ', issueRate: '1,250.50', mrp: '1000' }, [])
     expect(ok.value?.issueRate).toBe(125050)
     expect(ok.value?.name).toBe('Soap')
     expect(ok.warnings[0].key).toBe('form.warn.aboveMrp')

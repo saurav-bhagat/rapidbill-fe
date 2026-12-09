@@ -36,11 +36,11 @@
   "delete": {
     "title": "Delete party?",
     "confirm": "Delete",
-    "body": "This removes <b>{{name}}</b>. Parties used on a voucher can't be deleted."
+    "body": "This removes <b>{{name}}</b>. Parties used on a bill can't be deleted."
   },
   "toast": {
-    "inUse_one": "{{name}} has {{count}} voucher and can't be deleted. Edit it instead.",
-    "inUse_other": "{{name}} has {{count}} vouchers and can't be deleted. Edit it instead.",
+    "inUse_one": "{{name}} has {{count}} bill and can't be deleted. Edit it instead.",
+    "inUse_other": "{{name}} has {{count}} bills and can't be deleted. Edit it instead.",
     "deleted": "Deleted {{name}}",
     "updated": "Updated {{name}}",
     "added": "Added {{name}}",

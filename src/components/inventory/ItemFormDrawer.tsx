@@ -5,8 +5,9 @@ import { errorText } from '@/lib/errors'
 import { useHotkey } from '@/lib/hotkeys'
 import { enterAsTab, focusFirstError } from '@/lib/formNav'
 import { draftFromItem, emptyDraft, formatExpiryInput, msgText, nextItemCode, validateItemDraft, type ItemDraft, type ItemErrors } from '@/lib/itemForm'
+import { newItemGst } from '@/lib/gstDefaults'
 import { parseRupees } from '@/lib/money'
-import { services, DEFAULT_GST, GST_SLABS, UNITS, type Item } from '@/services'
+import { services, GST_SLABS, UNITS, type Item } from '@/services'
 import { isWaiting } from '@/lib/saved'
 import { useAsync } from '@/lib/useAsync'
 import { toast } from '@/store/toast'
@@ -38,38 +39,42 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
   const listId = useId()
   const codes = useMemo(() => existingItems.map((i) => i.code), [existingItems])
   const categories = useMemo(() => [...new Set(existingItems.map((i) => i.category).filter(Boolean))].sort(), [existingItems])
-  const [draft, setDraft] = useState<ItemDraft>(() => emptyDraft('ITM-1001'))
+  const [rawDraft, setDraft] = useState<ItemDraft>(() => emptyDraft('ITM-1001'))
   const [errors, setErrors] = useState<ItemErrors>({})
   const [saving, setSaving] = useState(false)
   const [details, setDetails] = useState(false)
   const compact = simple && !item && !details
   const editing = !!item
-  const { data: settings, error: settingsError, reload: reloadSettings } = useAsync(() => services.settings.get())
+  const { data: settings, error: settingsError, loading: settingsLoading, reload: reloadSettings } = useAsync(() => services.settings.get())
+  const [gstTouched, setGstTouched] = useState(false)
+  const draft = { ...rawDraft, gstPercent: item || gstTouched ? rawDraft.gstPercent : newItemGst(settings ?? undefined) }
   const gstOn = settings?.gstEnabled !== false
 
   useEffect(() => {
     if (!open) return
-    setErrors({}); setDetails(false)
-    setDraft(item ? draftFromItem(item) : { ...emptyDraft(nextItemCode(codes)), name: initialName ?? '', gstPercent: settings?.gstEnabled === false ? '0' : String(DEFAULT_GST) })
+    reloadSettings()
+    setErrors({}); setDetails(false); setGstTouched(false)
+    setDraft(item ? draftFromItem(item) : { ...emptyDraft(nextItemCode(codes)), name: initialName ?? '', gstPercent: '' })
     // codes intentionally excluded: only seed the draft when the drawer opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, item?.id, settings?.gstEnabled])
+  }, [open, item?.id, reloadSettings])
 
   const set = (k: Exclude<keyof ItemDraft, 'altUnits'>) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (k === 'gstPercent') setGstTouched(true)
     const v = k === 'expiry' ? formatExpiryInput(e.target.value) : e.target.value
     setDraft((d) => ({ ...d, [k]: v }))
     if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }))
   }
 
-  const { warnings } = validateItemDraft(draft, codes.filter((c) => c !== item?.code))
+  const { warnings } = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn)
   const issue = parseRupees(draft.issueRate)
   const cost = parseRupees(draft.purchaseRate)
   const margin = issue && cost && issue > 0 ? ((issue - cost) / issue) * 100 : null
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault()
-    if (saving || (simple && !settings)) return
-    const res = validateItemDraft(draft, codes.filter((c) => c !== item?.code))
+    if (saving || !settings || settingsLoading) return
+    const res = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn)
     setErrors(res.errors)
     if (!res.value) {
       if (compact && Object.keys(res.errors).some((k) => !['name', 'issueRate', 'gstPercent', 'currentStock'].includes(k))) { setDetails(true); requestAnimationFrame(() => focusFirstError(formRef.current, Object.keys(res.errors))) }
@@ -101,11 +106,11 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
       footer={
         <>
           <Button onClick={onClose}>{t('form.cancel')}</Button>
-          <Button variant="primary" hotkey="mod+enter" onClick={() => submit()} disabled={saving || (simple && !settings)}>{editing ? t('form.saveChanges') : t('form.addItem')}</Button>
+          <Button variant="primary" hotkey="mod+enter" onClick={() => submit()} disabled={saving || !settings || settingsLoading}>{editing ? t('form.saveChanges') : t('form.addItem')}</Button>
         </>
       }
     >
-      {simple && !settings ? settingsError ? <LoadFailed error={settingsError} onRetry={reloadSettings} /> : <p className="text-ink-600">{t('loading', { ns: 'onboarding' })}</p> : <form ref={formRef} onSubmit={submit} onKeyDown={enterAsTab} noValidate className="grid grid-cols-2 gap-x-3 gap-y-3">
+      {!settings ? settingsError ? <LoadFailed error={settingsError} onRetry={reloadSettings} /> : <p className="text-ink-600">{t('loading', { ns: 'onboarding' })}</p> : <form ref={formRef} onSubmit={submit} onKeyDown={enterAsTab} noValidate className="grid grid-cols-2 gap-x-3 gap-y-3">
         <div className="col-span-2">
           <Field label={t('form.name')} error={err('name')}>
             <Input maxLength={ITEM_TEXT_LIMITS.name} name="name" value={draft.name} onChange={set('name')} autoFocus aria-invalid={!!errors.name} />
@@ -147,7 +152,10 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
           <Input name="issueRate" value={draft.issueRate} onChange={set('issueRate')} inputMode="decimal" className="num" />
         </Field>
         {gstOn && <Field label={t('form.gst')} error={err('gstPercent')}>
-          <Select name="gstPercent" value={draft.gstPercent} onChange={set('gstPercent')}>{GST_SLABS.map((g) => <option key={g} value={g}>{g}%</option>)}</Select>
+          <Select name="gstPercent" value={draft.gstPercent} onChange={set('gstPercent')}><option value="">{t('form.gstSelect')}</option>{GST_SLABS.map((g) => <option key={g} value={g}>{g}%</option>)}</Select>
+        </Field>}
+        {gstOn && draft.gstPercent === '0' && <Field label={t('form.taxCategory')} error={err('taxCategory')}>
+          <Select name="taxCategory" value={draft.taxCategory ?? ''} onChange={set('taxCategory')}><option value="">{t('form.taxCategorySelect')}</option>{['NIL_RATED', 'EXEMPT', 'NON_GST'].map(k => <option key={k} value={k}>{t(`form.taxCategories.${k}`)}</option>)}</Select>
         </Field>}
         <Field label={editing ? t('form.currentStock') : t('form.openingStock')} error={err('currentStock')} hint={editing ? t('form.stockHint') : undefined}>
           <Input name="currentStock" value={draft.currentStock} onChange={set('currentStock')} inputMode="decimal" disabled={editing} className="num" />

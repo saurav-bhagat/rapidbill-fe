@@ -11,6 +11,7 @@ import { Keycap } from '../ui/Keycap'
 const PAYMENT_CODES: PaymentStatus[] = ['PAID_CASH', 'PAID_UPI', 'PAID_BANK', 'CREDIT', 'INTERNAL']
 
 interface Props {
+  rateTaxMode?: 'EXCLUSIVE' | 'INCLUSIVE'
   calc: CalcResult
   taxApplicable: boolean
   /** false = non-GST business: show no tax lines at all */
@@ -55,7 +56,7 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
     <div className="billing-totals shrink-0 rounded-md border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 border-b border-line bg-section px-3 py-2">
         <Stat label={t('totals.itemsQty')} value={`${c.itemCount} / ${formatQty(c.totalQty)}`} />
-        <Stat label={t('totals.gross')} value={formatAmount(c.gross)} />
+        <Stat label={t(p.rateTaxMode === 'INCLUSIVE' && p.taxApplicable ? 'rateMode.grossInclusive' : 'totals.gross')} value={formatAmount(c.gross)} />
         {c.lineDiscount > 0 && <Stat label={t('totals.lineDiscount')} value={`-${formatAmount(c.lineDiscount)}`} />}
         {c.billDiscount > 0 && <Stat label={t('totals.billDiscount')} value={`-${formatAmount(c.billDiscount)}`} />}
         <Stat label={t('totals.taxable')} value={formatAmount(c.taxable)} strong />
@@ -75,6 +76,7 @@ export const TotalsFooter = forwardRef<HTMLInputElement, Props>(function TotalsF
         </div>
         </div>
       </div>
+      {p.rateTaxMode === 'INCLUSIVE' && p.taxApplicable && <p className="px-3 pt-1 text-xs text-ink-600">{t('rateMode.discountHint')}</p>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-1.5">
         <label className="flex items-center gap-2 text-sm text-ink-600">
           {t('totals.payment')}

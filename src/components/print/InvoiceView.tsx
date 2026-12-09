@@ -1,3 +1,4 @@
+import { sellerForDocument, documentPos } from '@/lib/gstCompliance'
 import type React from 'react'
 import { Fragment, useMemo } from 'react'
 import i18n from '@/i18n'
@@ -25,15 +26,16 @@ const n = 'text-right tabular-nums font-mono'
  * GST invoice / stock issue challan. Black on white, no app theme, so it prints the same everywhere.
  * Its language is the business's print language (Settings), not the screen language, so a Hindi screen can still print English bills.
  */
-export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: dueLater }: Props) {
+export function InvoiceView({ voucher: v, settings: currentSettings, paper, sheet, dueNow: dueLater }: Props) {
+  const s = sellerForDocument(currentSettings, v)
   const lang = s.printLanguage ?? 'en'
   const t = useMemo(() => i18n.getFixedT(lang, 'invoice'), [lang])
   const taxed = v.taxApplicable
   const inter = isInterState(v, s.stateCode)
-  const pos = v.partyStateCode ?? s.stateCode
+  const pos = documentPos(v, s.stateCode)
   const discount = v.totals.lineDiscount + v.totals.billDiscount
   const a4 = paper === 'A4'
-  const f = invoiceFieldsOf(s)
+  const f = invoiceFieldsOf(s, v)
   // a line sold in another unit can also show what it took from stock: 900 GM (0.9 KG)
   const both = (l: Voucher['lines'][number]) => f.baseQty && (l.per ?? 1) !== 1
   const own = (l: Voucher['lines'][number]) => `${formatQty(l.stockQty ?? l.qty)} ${l.baseUnit ?? ''}`.trim()
@@ -47,7 +49,7 @@ export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: due
     { key: 'qty', head: t('cols.qty'), right: true, cell: (l) => qtyText(l) },
     f.unit && { key: 'unit', head: t('cols.unit'), wrap: true, cell: (l) => (both(l) ? `${l.unit} (${own(l)})` : l.unit) },
     f.mrp && { key: 'mrp', head: t('cols.mrp'), right: true, cell: (l) => formatAmount(l.mrp) },
-    f.rate && { key: 'rate', head: t('cols.rate'), right: true, cell: (l) => ((l.per ?? 1) !== 1 ? `${formatAmount(l.rate)}/${l.baseUnit ?? ''}` : formatAmount(l.rate)) },
+    f.rate && { key: 'rate', head: t(v.rateTaxMode === 'INCLUSIVE' && taxed ? 'rateMode.rateInclusive' : 'cols.rate'), right: true, cell: (l) => ((l.per ?? 1) !== 1 ? `${formatAmount(l.rate)}/${l.baseUnit ?? ''}` : formatAmount(l.rate)) },
     f.discount && v.lines.some((l) => l.discPct) && { key: 'disc', head: t('cols.disc'), right: true, cell: (l) => (l.discPct ? l.discPct : '-') },
     f.taxable && { key: 'taxable', head: taxed ? t('cols.taxable') : t('cols.amount'), right: true, cell: (l) => formatAmount(l.taxable) },
     taxed && { key: 'gst', head: t('cols.gst'), right: true, cell: (l) => `${l.gstPct}%` },
@@ -99,7 +101,7 @@ export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: due
           {v.partyStateCode && <div>{t('state')}: {stateName(v.partyStateCode)} ({v.partyStateCode})</div>}
         </div>
         <dl className="grid grid-cols-[auto_1fr] content-start gap-x-3">
-          <dt className="text-neutral-500">{t('voucherNo')}</dt><dd className="font-mono font-semibold">{v.number}</dd>
+          <dt className="text-neutral-500">{t('voucherNo', { context: v.mode === 'CHALLAN' ? 'challan' : undefined })}</dt><dd className="font-mono font-semibold">{v.number}</dd>
           <dt className="text-neutral-500">{t('date')}</dt><dd>{formatDate(v.date)}</dd>
           {taxed && f.placeOfSupply && pos && <><dt className="text-neutral-500">{t('placeOfSupply')}</dt><dd>{stateName(pos)} ({pos})</dd></>}
           {taxed && f.reverseCharge && <><dt className="text-neutral-500">{t('reverseCharge')}</dt><dd>{t('reverseChargeNo')}</dd></>}
@@ -158,13 +160,14 @@ export function InvoiceView({ voucher: v, settings: s, paper, sheet, dueNow: due
         </table>
       )}
 
+      {v.rateTaxMode === 'INCLUSIVE' && taxed && <p className="mt-2">{t('rateMode.includedNote')}</p>}
       <div className="mt-2 grid grid-cols-[1fr_auto] gap-4" style={{ breakInside: 'avoid' }}>
         <div>
           {f.amountInWords && <div className="mt-2"><span className="text-neutral-500">{t('amountInWords')}</span><span className="font-semibold">{amountInWords(v.totals.grandTotal, lang)}</span></div>}
         </div>
         <table className="border-collapse self-start" style={{ minWidth: a4 ? '62mm' : '48mm' }}>
           <tbody>
-            <tr><td className="py-px pr-4">{t('totals.gross')}</td><td className={n}>{formatAmount(v.totals.gross)}</td></tr>
+            <tr><td className="py-px pr-4">{t(v.rateTaxMode === 'INCLUSIVE' && v.taxApplicable ? 'rateMode.grossInclusive' : 'totals.gross')}</td><td className={n}>{formatAmount(v.totals.gross)}</td></tr>
             {discount > 0 && <tr><td className="py-px pr-4">{t('totals.discount')}</td><td className={n}>-{formatAmount(discount)}</td></tr>}
             <tr><td className="py-px pr-4">{taxed ? t('totals.taxableValue') : t('totals.netAmount')}</td><td className={n}>{formatAmount(v.totals.taxable)}</td></tr>
             {taxed && (inter

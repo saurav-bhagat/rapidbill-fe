@@ -35,7 +35,7 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
   const viewport = useRef<HTMLDivElement>(null)
   const paper = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 600, height: 600, paperHeight: 1123 })
-  const fields = invoiceFieldsOf(s)
+  const fields = invoiceFieldsOf(s, { taxApplicable: s.gstEnabled, mode: 'TAX_INVOICE' })
 
   useEffect(() => {
     let active = true
@@ -71,6 +71,7 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
       <div className="invoice-designer-grid grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
         <div className={`invoice-settings-pane min-w-0 space-y-3 ${pane === 'settings' ? 'pane-active' : 'hidden'} lg:block`}>
           <section className="space-y-4 rounded-xl border border-line bg-surface p-4">
+            {s.gstEnabled && <><p className="text-sm text-ink-600">{t('compliance.required')}</p><Field label={t('compliance.turnover')}><Select value={s.hsnDigits ?? 4} onChange={e => onChange('hsnDigits', Number(e.target.value) as 4 | 6)}><option value={4}>{t('compliance.small')}</option><option value={6}>{t('compliance.large')}</option></Select></Field></>}
             <h3 className="flex items-center gap-2 font-medium text-heading"><SlidersHorizontal size={17} aria-hidden />{t('preview.pageSetup')}</h3>
             <div><span className="mb-2 block text-sm text-ink-600">{t('printing.paper')}</span><Segmented label={t('printing.paperLabel')} value={s.paperSize} onChange={(v) => onChange('paperSize', v)} options={[{ value: 'A4', label: t('printing.a4') }, { value: 'A5', label: t('printing.a5') }]} /></div>
             <div><span className="mb-2 block text-sm text-ink-600">{t('language.print')}</span><Segmented label={t('language.print')} value={s.printLanguage} onChange={(v) => onChange('printLanguage', v)} options={LANGS.map((l) => ({ value: l.code, label: l.label }))} /></div>
@@ -82,7 +83,7 @@ export function InvoiceDesigner({ settings: s, onChange, onProfile, termsError }
               </button></h3>
               <div id={`invoice-options-${g.title}`} hidden={section !== g.title} className="border-t border-line px-4 pb-4 pt-2">
                 {g.keys.map((k) => <label key={k} className="flex cursor-pointer items-start justify-between gap-4 rounded py-2 text-sm text-ink-900">
-                  <span>{t(`invoiceFields.keys.${k}`)}</span><input type="checkbox" checked={fields[k]} onChange={(e) => onChange('invoiceFields', { ...fields, [k]: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--primary))]" />
+                  <span>{t(`invoiceFields.keys.${k}`)}</span><input type="checkbox" checked={fields[k]} disabled={s.gstEnabled && ['hsn', 'partyGstin', 'partyAddress', 'placeOfSupply', 'reverseCharge'].includes(k)} onChange={(e) => onChange('invoiceFields', { ...fields, [k]: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--primary))]" />
                 </label>)}
                 {g.title === 'footer' && <div className="mt-3 border-t border-line pt-4"><Field label={t('invoiceFields.termsLabel')} error={termsError} hint={t('invoiceFields.termsHint')}><Textarea name="terms" rows={4} maxLength={500} value={s.terms ?? ''} onChange={(e) => onChange('terms', e.target.value)} placeholder={t('invoiceFields.termsPlaceholder')} /></Field></div>}
               </div>

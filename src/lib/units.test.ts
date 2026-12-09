@@ -27,7 +27,7 @@ describe('units', () => {
 })
 
 describe('item form: also sold in', () => {
-  const ok = { ...emptyDraft('ITM-1'), name: 'Rice', issueRate: '100', unit: 'KG' }
+  const ok = { ...emptyDraft('ITM-1'), gstPercent: '18', name: 'Rice', issueRate: '100', unit: 'KG' }
   it('accepts a valid conversion', () => {
     const v = validateItemDraft({ ...ok, altUnits: [{ unit: 'GM', per: '1000' }] }, [])
     expect(v.value?.altUnits).toEqual([{ unit: 'GM', per: 1000 }])

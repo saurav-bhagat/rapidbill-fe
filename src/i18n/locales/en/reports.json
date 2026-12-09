@@ -12,7 +12,7 @@
   "download": "Download Excel for the accountant",
   "downloaded": "Saved {{name}}",
   "downloadFailed": "Could not make the Excel file",
-  "intro": "Sales and credit notes for {{from}} to {{to}}, in the GSTR-1 tables your accountant files. The Excel file opens in the GST offline tool.",
+  "intro": "Sales and credit notes for {{from}} to {{to}}. Accountant Excel includes review notes; GST upload Excel uses the official offline-tool template.",
   "loading": "Working it out…",
   "failed": "Could not load the report. It needs an internet connection.",
   "retry": "Try again",
@@ -24,14 +24,15 @@
     "sgst": "SGST",
     "igst": "IGST",
     "tax": "Total tax",
-    "nil": "Nil rated (0%)",
+    "nil": "Nil rated + exempt",
     "invoices_one": "{{count}} tax invoice",
     "invoices_other": "{{count}} tax invoices",
     "cancelled_one": "{{count}} cancelled",
     "cancelled_other": "{{count}} cancelled",
     "notes_one": "{{count}} credit note",
     "notes_other": "{{count}} credit notes",
-    "netNote": "After credit notes. Input tax credit is not in RapidBill: your accountant adds purchases."
+    "netNote": "After credit notes. Input tax credit is not in RapidBill: your accountant adds purchases.",
+    "nonGst": "Non-GST sales"
   },
   "check": "Check before filing",
   "notes": {
@@ -48,7 +49,12 @@
     "customNumbers_other": "{{count}} invoices have numbers typed by hand, outside the series. They are listed separately under documents.",
     "hsnBlank_one": "{{count}} HSN summary row has no HSN code. The GST portal needs one on every row: add HSN codes to those items.",
     "hsnBlank_other": "{{count}} HSN summary rows have no HSN code. The GST portal needs one on every row: add HSN codes to those items.",
-    "hsnNegative": "Returns this period are more than sales for an HSN code, so an HSN row is below zero. Ask your accountant how to report it."
+    "hsnNegative": "Returns this period are more than sales for an HSN code, so an HSN row is below zero. Ask your accountant how to report it.",
+    "invalidGstin": "A GSTIN or its state is invalid. See Review in the accountant Excel.",
+    "legacySeller": "Some old documents have no saved seller details. Verify the originals before filing.",
+    "mixedSeller": "This period includes different seller GSTINs or states. Separate the registrations before filing.",
+    "unknownTaxCategory": "Some 0% items need classification as nil rated, exempt or non-GST. See Review in Excel.",
+    "hsnDigits": "Some HSN codes are missing or too short for the business turnover. See Review in Excel."
   },
   "tab": {
     "b2b": "B2B",
@@ -81,7 +87,10 @@
     "total": "Total",
     "cancelled": "Cancelled",
     "supply": "Supply",
-    "amount": "Amount"
+    "amount": "Amount",
+    "nil": "Nil rated",
+    "exempt": "Exempt",
+    "nonGst": "Non-GST"
   },
   "type": {
     "INTRA": "Same state",
@@ -122,5 +131,7 @@
     "docs": "Number series"
   },
   "menu": "GST reports",
-  "menuSub": "For your accountant: GSTR-1 and 3B"
+  "menuSub": "For your accountant: GSTR-1 and 3B",
+  "upload": "GST upload Excel",
+  "uploadBlocked": "Resolve the checks above before GST upload. You can still download the accountant Excel. Choose a complete month or quarter."
 }

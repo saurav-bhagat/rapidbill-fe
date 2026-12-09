@@ -10,7 +10,7 @@ import { checkGstin, STATES } from '@/lib/gst'
 import { useHotkey } from '@/lib/hotkeys'
 import { invoiceFieldsOf } from '@/lib/invoiceFields'
 import { useAsync } from '@/lib/useAsync'
-import { BUSINESS_TYPES, clearAllData, resetDemoData, services, type Settings } from '@/services'
+import { BUSINESS_TYPES, GST_SLABS, clearAllData, resetDemoData, services, type Settings } from '@/services'
 import { LocalDataUpload } from '@/auth/LocalDataUpload'
 import { DeviceData } from '@/components/settings/DeviceData'
 import { DeleteAccount } from '@/components/settings/DeleteAccount'
@@ -122,7 +122,16 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      {d.gstEnabled && <Section title={t('tax.defaultGst')} hint={t('tax.defaultGstHint')}>
+        <Field label={t('tax.defaultGst')}><Select value={d.defaultGstPercent ?? ''} onChange={(e) => set('defaultGstPercent', e.target.value === '' ? null : Number(e.target.value))}>
+          <option value="">{t('tax.noDefault')}</option>{GST_SLABS.map((g) => <option key={g} value={g}>{g}%</option>)}
+        </Select></Field>
+      </Section>}
+
       <Section title={t('billing.title')} hint={t('billing.hint')}>
+        {d.gstEnabled && <Field label={t('rateMode.defaultLabel')} hint={t('rateMode.defaultHint')}><Select value={d.defaultRateTaxMode ?? 'EXCLUSIVE'} onChange={e => set('defaultRateTaxMode', e.target.value as 'EXCLUSIVE' | 'INCLUSIVE')}>
+          <option value="EXCLUSIVE">{t('rateMode.exclusive')}</option><option value="INCLUSIVE">{t('rateMode.inclusive')}</option>
+        </Select></Field>}
         {txt('invoicePrefix', t('billing.prefix'), { hint: t('billing.prefixHint'), mono: true })}
         <div>
           <span className="mb-1 block text-sm font-medium text-ink-600">{t('billing.defaultType')}</span>

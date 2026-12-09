@@ -1,3 +1,5 @@
+import { snapshotSeller } from '@/lib/gstCompliance'
+import { AppError } from '@/services/errors'
 import { createLocalStorageAdapter } from '@/services/storage/localStorageAdapter'
 import { api, apiAll } from '@/services/http/client'
 import type { Item, Party, Settings, Voucher } from '@/services/types'
@@ -41,6 +43,7 @@ export async function uploadLocalData(): Promise<LocalCounts> {
   // Replay must not be refused for stock: cancelled bills briefly need stock that later bills "give back".
   const userSettings = savedSettings[0]
   const original = await api<Settings>('/settings')
+  if (ordered.some(v => v.sellerSnapshot && JSON.stringify(snapshotSeller(v.sellerSnapshot)) !== JSON.stringify(snapshotSeller(original)))) throw new AppError('billSellerChanged')
   await api('/settings', { method: 'PUT', body: { overIssue: 'ALLOW_WARN' } })
   try {
     if (items.length) {
@@ -59,11 +62,12 @@ export async function uploadLocalData(): Promise<LocalCounts> {
     }
 
     for (const v of ordered) {
-      const lines = v.lines.map((l) => ({ itemId: itemId.get(l.itemId), qty: l.qty, rate: l.rate, discPct: l.discPct, ...((l.per ?? 1) !== 1 ? { unit: l.unit } : {}) }))
+      const lines = v.lines.map((l, i) => ({ lineId: l.lineId ?? `legacy:${i}`, itemId: itemId.get(l.itemId), qty: l.qty, rate: l.rate, discPct: l.discPct, ...((l.per ?? 1) !== 1 ? { unit: l.unit } : {}) }))
       const made = await api<Voucher>('/vouchers', {
         method: 'POST',
         body: {
-          number: v.number, date: v.date, mode: v.mode, taxApplicable: v.taxApplicable, rateBasis: v.rateBasis,
+          ...(v.sellerSnapshot && { sellerSnapshot: v.sellerSnapshot }),
+          number: v.number, date: v.date, mode: v.mode, taxApplicable: v.taxApplicable, calcVersion: v.calcVersion ?? 1, rateTaxMode: v.rateTaxMode ?? 'EXCLUSIVE', rateBasis: v.rateBasis,
           partyId: v.partyId ? partyId.get(v.partyId) ?? null : null, remarks: v.remarks, lines,
           billDiscount: v.billDiscount, roundOff: v.totals.roundOff !== 0, payment: v.payment,
         },

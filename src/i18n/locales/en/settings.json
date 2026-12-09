@@ -6,8 +6,11 @@
     "businessType": "Business type",
     "gst": "GST business",
     "nonGst": "Non-GST business",
-    "gstOn": "GST is added to every Tax Invoice (CGST+SGST or IGST). Challans can be with or without tax.",
-    "gstOff": "No tax is charged anywhere. Bills show item amount only, with no GST columns, HSN summary or tax split. The GSTIN is optional."
+    "gstOn": "GST is calculated on every Tax Invoice (CGST+SGST or IGST), included in the rate or added separately. Challans can be with or without tax.",
+    "gstOff": "No tax is charged anywhere. Bills show item amount only, with no GST columns, HSN summary or tax split. The GSTIN is optional.",
+    "defaultGst": "Default GST for new items",
+    "defaultGstHint": "Used only when adding new items. Each item can have a different rate. Existing items and saved bills stay unchanged.",
+    "noDefault": "No default — choose per item"
   },
   "language": {
     "title": "Language",
@@ -36,10 +39,10 @@
   },
   "billing": {
     "title": "Billing",
-    "hint": "Defaults for new vouchers.",
-    "prefix": "Voucher prefix",
+    "hint": "Defaults for new bills.",
+    "prefix": "Bill number prefix",
     "prefixHint": "Numbers look like SI-2627-0001",
-    "defaultType": "Default voucher type",
+    "defaultType": "Default bill type",
     "taxInvoice": "Tax Invoice",
     "invoice": "Invoice",
     "challan": "Challan",
@@ -70,13 +73,13 @@
     "hint": "Everything is stored in this browser only.",
     "reset": "Reset demo data",
     "clear": "Clear all data",
-    "explain": "Reset replaces everything, including these settings, with the sample company, 18 items, 5 parties and 3 vouchers. Clear removes items, parties, vouchers and stock history but keeps the settings above.",
+    "explain": "Reset replaces everything, including these settings, with the sample company, 18 items, 5 parties and 3 bills. Clear removes items, parties, bills and stock history but keeps the settings above.",
     "resetTitle": "Reset demo data?",
     "resetConfirm": "Reset everything",
-    "resetBody": "All items, parties, vouchers, stock history and settings are replaced with the demo set. This cannot be undone.",
+    "resetBody": "All items, parties, bills, stock history and settings are replaced with the demo set. This cannot be undone.",
     "clearTitle": "Clear all data?",
     "clearConfirm": "Delete all data",
-    "clearBody": "Every item, party, voucher and stock movement is permanently deleted. Your company settings are kept. This cannot be undone.",
+    "clearBody": "Every item, party, bill and stock movement is permanently deleted. Your company settings are kept. This cannot be undone.",
     "resetDone": "Sample data restored. Your business details were replaced too.",
     "clearDone": "All items, parties and bills were deleted. Your settings were kept."
   },
@@ -186,5 +189,25 @@
     "sampleAddress": "12 Sample Road\nSample City",
     "sampleNotebook": "Sample notebook",
     "sampleRice": "Sample rice"
+  },
+  "rateMode": {
+    "label": "Selling rates",
+    "exclusive": "GST extra",
+    "inclusive": "GST included",
+    "rateInclusive": "Rate (incl. GST)",
+    "rateExclusive": "Rate (excl. GST)",
+    "lockHint": "Choose before adding items. Saved bills keep their rate mode.",
+    "defaultLabel": "GST in selling price",
+    "defaultHint": "For new bills only. Inventory prices and old bills stay unchanged.",
+    "grossInclusive": "Gross (incl. GST)",
+    "discountHint": "Discount applies before GST is worked out. The final amount includes GST.",
+    "includedNote": "GST is included in rates and totals; the tax below is a breakdown.",
+    "netInclusive": "After discounts (incl. GST)"
+  },
+  "compliance": {
+    "required": "Required GST invoice fields stay on.",
+    "turnover": "Previous financial year turnover",
+    "small": "Up to ₹5 crore · 4-digit HSN",
+    "large": "Above ₹5 crore · 6-digit HSN"
   }
 }

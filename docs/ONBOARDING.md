@@ -55,3 +55,25 @@ Browser regression check used a throwaway local account: imported three items, a
 Web checks: 47 test files / 390 tests, production build and whitespace checks passed. Existing Vite config/chunk-size warnings remain. App-specific verification and remaining native device checks are recorded in the mobile repository's onboarding document.
 
 Export guides now share the same card pattern for TallyPrime, Marg and Vyapar. Vyapar offers separate desktop (`https://www.youtube.com/watch?v=8FIiCkByOI8`) and mobile (`https://youtu.be/UsYUglIe1FQ`) guides on both clients. Source selection remains help only and does not change import mapping or calculations.
+
+### Business GST defaults
+
+New items use the business’s optional `defaultGstPercent` (null/absent means choose a rate). A new import can apply one selected rate to missing GST on new items, with an optional remember-for-this-business switch. Blank GST on existing items preserves its saved rate; supplied rates, including 0%, remain intact. Invalid rates need explicit row correction. Unresolved GST blocks import even after acknowledgement. GST-inclusive source prices are converted using the final reviewed rate. Saving the optional preference happens before importing, so a failed preference save cannot cause stock to be imported twice on retry. Deploy backend settings support before the updated clients. Older clients may omit the new field without clearing it.
+
+
+## Optional starter inventory
+
+Items and Setup help expose a Starter catalogue action. It is optional and does not change the onboarding completion rule: the first saved bill or dismissal ends automatic guidance.
+
+The catalogue includes 120 grocery variants (80 branded packs and 40 loose items), 42 electrical variants (Anchor and Goldmedal) and 70 plumbing variants (Ashirvad and Supreme), version 2026-12-09. See [catalogue sources and verification](catalogues/README.md). Shop-type filters combine with OR and support groceries, electrical and plumbing together without changing the business profile. No selected types means all types. Changing types resets category filters but retains selected items and their edits; a visible notice counts selected items hidden by filters. Review always includes the complete selection.
+
+- Nothing is preselected or written when the picker opens. Search/category filters retain selections. Moving to review starts at the top.
+- Names include pack size; packaged stock is counted in PKT, loose stock in KG. Customers may edit names, units, HSN, GST and zero-GST tax classification before adding. Changing GST to zero requires choosing its tax classification again.
+- Prices, cost, MRP and opening stock start blank. A missing selling price blocks saving unless the customer explicitly chooses to add prices later; it is then stored as 0, matching the existing item schema. Blank stock creates no opening movement. Explain this before confirmation; do not advertise these items as price-ready for billing.
+- GST/HSN are dated suggestions with source/condition details, not guarantees or changes to the business GST default. No candidate barcodes are automatically assigned. Use stable internal RB-GR / RB-EL / RB-PL codes, not a retailer ID or a guessed barcode.
+- A final unchecked confirmation covers pack sizes, units and tax details. Edits reset it. The picker calls the existing import service with create operations only; saved invoices, current prices, existing stock and billing calculations are untouched.
+- Re-read inventory immediately before submission (the server when authenticated), skip matching catalogue codes and exact normalized name/unit matches, and guard repeated taps. The existing unique code constraint and import transaction handle races and stale retries without partial opening stock. After a lost response, retain edits and re-read before retrying. Do not update matching items or perform automatic fuzzy merges.
+- Codes are stable across catalogue versions. If someone later changes both code and name, this initial implementation cannot reliably recognize that item as the same catalogue variant. It must not claim permanent product identity or barcode matching.
+- Authenticated imports require internet and the existing license/sync checks. Business switching must never submit one business's selection to another. A refreshed catalogue version never updates an already added item.
+
+Maintain the identical starterCatalogue.ts / starterCatalogue.json modules in web and app. Cross-repo parity checks run when both checkouts are available; each repository's ordinary tests must still run alone. The backend fixture validates all catalogue payloads against the existing API schema without introducing a new endpoint or migration.

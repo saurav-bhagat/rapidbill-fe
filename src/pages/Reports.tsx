@@ -5,7 +5,7 @@ import { download } from '@/lib/download'
 import { errorText } from '@/lib/errors'
 import { formatAmount, formatDate, formatINR, formatQty, todayISO } from '@/lib/format'
 import { stateName } from '@/lib/gst'
-import { gstFileName, gstSheets, periodOf, type GstReport, type RateRow } from '@/lib/gstReport'
+import { gstFileName, gstSheets, gstUploadSheets, gstUploadFileName, gstExportProblems, periodOf, type GstReport, type RateRow } from '@/lib/gstReport'
 import { httpReports } from '@/services/http/services'
 import { toast } from '@/store/toast'
 import { Button } from '@/components/ui/Button'
@@ -51,14 +51,14 @@ export function Reports() {
   useEffect(() => { void load() }, [period.from, period.to]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const noteText = (n: GstReport['notes'][number]) => t(`notes.${n.key}`, { count: n.count ?? 1 })
-  const excel = async () => {
+  const excel = async (filing = false) => {
     if (!data) return
     try {
       const XLSX = await import('xlsx') // loaded on demand to keep the first paint light
       const wb = XLSX.utils.book_new()
-      for (const s of gstSheets(data, (n) => i18nEnglish(n))) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.rows), s.name.slice(0, 31))
+      for (const s of (filing ? gstUploadSheets(data) : gstSheets(data, (n) => i18nEnglish(n)))) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.rows), s.name.slice(0, 31))
       const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
-      const name = gstFileName(data)
+      const name = filing ? gstUploadFileName(data) : gstFileName(data)
       download(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name)
       toast.success(t('downloaded', { name }))
     } catch (e) { toast.error(errorText(t, e, t('downloadFailed'))) }
@@ -79,7 +79,7 @@ export function Reports() {
         ...data.cdnr.map((x) => [x.number, formatDate(x.date), x.invoiceNo, x.name, x.ctin, formatAmount(sumTaxable(x.rates)), formatAmount(sumTax(x.rates)), formatAmount(x.value)]),
         ...data.cdnur.map((x) => [x.number, formatDate(x.date), x.invoiceNo, 'B2CL', '', formatAmount(sumTaxable(x.rates)), formatAmount(sumTax(x.rates)), formatAmount(x.value)]),
       ] }
-      case 'nil': return { head: [c('supply'), '', '', c('amount')], rows: (['interReg', 'intraReg', 'interUnreg', 'intraUnreg'] as const).map((k) => [t(`nil.${k}`), '', '', formatAmount(data.nil[k])]) }
+      case 'nil': return { head: [c('supply'), c('nil'), c('exempt'), c('nonGst')], rows: (['interReg', 'intraReg', 'interUnreg', 'intraUnreg'] as const).map((k) => [t(`nil.${k}`), formatAmount(data.nil[k]), formatAmount(data.exempt?.[k] ?? 0), formatAmount(data.nonGst?.[k] ?? 0)]) }
       case 'hsn': return { head: ['', c('hsn'), c('desc'), c('unit'), c('rate'), c('qty'), c('taxable'), c('tax'), c('value')], rows: [
         ...data.hsn.b2b.map((h) => [t('hsnB2b'), h.hsn || '—', h.description, h.uqc, `${h.rate}%`, formatQty(h.qty), formatAmount(h.taxable), formatAmount(h.igst + h.cgst + h.sgst), formatAmount(h.value)]),
         ...data.hsn.b2c.map((h) => [t('hsnB2c'), h.hsn || '—', h.description, h.uqc, `${h.rate}%`, formatQty(h.qty), formatAmount(h.taxable), formatAmount(h.igst + h.cgst + h.sgst), formatAmount(h.value)]),
@@ -102,7 +102,7 @@ export function Reports() {
           </>
         )}
         {loading && <span className="text-sm text-ink-400">{t('loading')}</span>}
-        <div className="ml-auto"><Button variant="primary" icon={<Download size={14} />} disabled={!data} onClick={() => void excel()}>{t('download')}</Button></div>
+        <div className="ml-auto flex flex-wrap gap-2"><Button disabled={!data || loading || gstExportProblems(data).length > 0} onClick={() => void excel(true)}>{t('upload')}</Button><Button variant="primary" icon={<Download size={14} />} disabled={!data || loading} onClick={() => void excel()}>{t('download')}</Button></div>
       </div>
 
       {error && <div role="alert" className="rounded border border-danger/40 p-3"><p className="text-danger">{error}</p><Button className="mt-2" onClick={() => void load()}>{t('retry')}</Button></div>}
@@ -110,6 +110,7 @@ export function Reports() {
       {data && o && (
         <>
           <p className="text-base text-ink-600">{t('intro', { from: formatDate(data.from), to: formatDate(data.to) })}</p>
+          {gstExportProblems(data).length > 0 && <p className="text-sm text-warn">{t('uploadBlocked')}</p>}
           {data.notes.length > 0 && (
             <div className="rounded border border-warn/40 bg-warn-soft p-3">
               <p className="mb-1 font-medium text-warn">{t('check')}</p>
@@ -119,7 +120,7 @@ export function Reports() {
           <section className="rounded-xl border border-line/70 bg-surface p-4 shadow-card">
             <h2 className="mb-3 text-base font-medium">{t('summary.title')}</h2>
             <div className="report-metrics grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-              {([['taxable', o.taxable], ['cgst', o.cgst], ['sgst', o.sgst], ['igst', o.igst], ['tax', o.cgst + o.sgst + o.igst], ['nil', data.gstr3b.nil]] as const).map(([k, v]) => (
+              {([['taxable', o.taxable], ['cgst', o.cgst], ['sgst', o.sgst], ['igst', o.igst], ['tax', o.cgst + o.sgst + o.igst], ['nil', data.gstr3b.nil], ['nonGst', data.gstr3b.nonGst ?? 0]] as const).map(([k, v]) => (
                 <div key={k} className="rounded border border-line bg-section px-3 py-3"><div className="text-sm text-ink-600">{t(`summary.${k}`)}</div><div className="num text-lg font-medium">{formatINR(v)}</div></div>
               ))}
             </div>

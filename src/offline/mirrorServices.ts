@@ -119,6 +119,15 @@ export function createMirrorServices() {
   }
 
   const inventory: InventoryService = {
+    bulkEditItems: async (request) => {
+      writable(); await noWaitingRecords()
+      try { return await written(httpInventory.bulkEditItems(request)) }
+      catch (e) {
+        // Refresh the mirror so reopening the review after a conflict uses current item values.
+        if (e instanceof AppError && e.key === 'bulkItemsChanged') await syncNow().catch(() => undefined)
+        throw e
+      }
+    },
     createItem: async (d) => {
       writable()
       const id = newId()

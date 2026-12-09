@@ -190,6 +190,21 @@ describe('hsnSummary', () => {
 })
 
 describe('non-GST business mode', () => {
+  it.each(['INCLUSIVE', 'EXCLUSIVE'] as const)('preserves %s invoice tax on edit after business GST changes', async (rateTaxMode) => {
+    const { a, svc, para } = await setup()
+    for (const gstEnabled of [true, false]) {
+      await createSettingsService(a).save({ gstEnabled })
+      const input = base({ rateTaxMode, lines: [{ itemId: para.id, qty: 3, rate: 10000, discPct: 7 }], billDiscount: { type: 'AMT', value: 101 }, roundOff: true })
+      const original = await svc.save(input)
+      await createSettingsService(a).save({ gstEnabled: !gstEnabled })
+      const edited = await svc.update(original.id, { ...input, remarks: 'Only a remark' })
+      expect(edited.taxApplicable).toBe(gstEnabled)
+      expect(edited.totals).toEqual(original.totals)
+      expect(edited.lines).toEqual(original.lines)
+      expect((await svc.save(input)).taxApplicable).toBe(!gstEnabled)
+    }
+  })
+
   it('charges no tax on any voucher, including Tax Invoice type, on save and on edit', async () => {
     const { a, svc, para, parties } = await setup()
     await createSettingsService(a).save({ gstEnabled: false })
@@ -299,6 +314,24 @@ describe('part payment on a credit bill (the device copy follows the server rule
 
 describe('editing a saved bill keeps what it was billed with (same rule as the server)', () => {
   const change = async (a: StorageAdapter, id: string, over: Partial<Item>) => a.write('items', (await a.read<Item>('items')).map((i) => (i.id === id ? { ...i, ...over } : i)))
+  it('changing a business default leaves mixed-rate items and old invoices untouched', async () => {
+    const { a, svc, para, surf } = await setup()
+    await change(a, para.id, { gstPercent: 5 })
+    const nil = { ...para, id: 'nil-item', code: 'NIL', name: 'Nil item', gstPercent: 0 }
+    await a.write('items', [...await a.read<Item>('items'), nil])
+    const lines = [nil, para, surf].map(i => ({ itemId: i.id, qty: 1, rate: 10000, discPct: 0 }))
+    const input = base({ lines, billDiscount: { type: 'PCT', value: 10 } })
+    const v = await svc.save(input)
+    expect(v.lines.map(l => l.gstPct)).toEqual([0, 5, 18])
+    expect(v.totals.grandTotal).toBe(29070)
+    await createSettingsService(a).save({ defaultGstPercent: 40 })
+    expect((await a.read<Item>('items')).find(i => i.id === para.id)?.gstPercent).toBe(5)
+    expect((await a.read<Voucher>('vouchers')).find(b => b.id === v.id)).toEqual(v)
+    const edited = await svc.update(v.id, { ...input, number: v.number, remarks: 'Reviewed' })
+    expect(edited.totals).toEqual(v.totals)
+    expect(edited.lines.map(l => l.gstPct)).toEqual([0, 5, 18])
+  })
+
   it('a remarks edit keeps the old GST rate, HSN and name; a new line of the item uses it as it is now', async () => {
     const { a, svc, para } = await setup()
     const v = await svc.save(base({ lines: [{ itemId: para.id, qty: 2, rate: 10000, discPct: 0 }] }))
@@ -327,5 +360,25 @@ describe('bill numbers are at most 16 characters (same rule as the server)', () 
     const line = [{ itemId: para.id, qty: 1, rate: 100, discPct: 0 }]
     await expect(svc.save(base({ number: 'ABCDEFGHIJ-123456', lines: line }))).rejects.toMatchObject({ key: 'numberTooLong' })
     expect((await svc.save(base({ number: 'ABCDEFGHIJ-12345', lines: line }))).number).toBe('ABCDEFGHIJ-12345')
+  })
+})
+
+describe('inclusive local/offline billing', () => {
+  it('saves mixed rates, keeps mode on edits and preserves legacy prices', async () => {
+    const { a, svc, para, surf } = await setup()
+    const lines = [para, surf].map(i => ({ itemId: i.id, qty: 3, rate: 10000, discPct: 10 }))
+    const old = await svc.save(base({ lines }))
+    await createSettingsService(a).save({ defaultRateTaxMode: 'INCLUSIVE' })
+    const input = base({ rateTaxMode: 'INCLUSIVE', lines, billDiscount: { type: 'AMT', value: 1001 } })
+    const v = await svc.save(input)
+    expect(v.rateTaxMode).toBe('INCLUSIVE')
+    expect(v.totals.grandTotal).toBe(52999)
+    expect(v.lines.map(l => l.gstPct)).toEqual([5, 18])
+    expect((await svc.update(v.id, { ...input, remarks: 'Changed' })).totals).toEqual(v.totals)
+    await expect(svc.update(v.id, { ...input, rateTaxMode: undefined })).rejects.toMatchObject({ key: 'rateModeRequired' })
+    expect((await a.read<Voucher>('vouchers')).find(b => b.id === old.id)).toEqual(old)
+    expect((await a.read<Item>('items')).find(i => i.id === para.id)?.issueRate).toBe(para.issueRate)
+    const legacy = await svc.save(base({ lines }))
+    expect(legacy.totals).toEqual(old.totals)
   })
 })

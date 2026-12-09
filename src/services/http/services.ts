@@ -57,6 +57,7 @@ export function createHttpVouchers(): VoucherService {
 
 export function createHttpInventory(): InventoryService {
   return {
+    bulkEditItems: (request) => api('/items/bulk-edit', { method: 'POST', body: request }),
     createItem: (data) => api<Item>('/items', { method: 'POST', body: body(data) }),
     updateItem: (id, patch) => {
       const { currentStock: _ignored, ...safe } = patch as Record<string, unknown>

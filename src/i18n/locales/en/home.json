@@ -1,6 +1,6 @@
 {
   "welcome": "Welcome",
-  "newIssue": "New Stock Issue",
+  "newIssue": "New bill",
   "noBillsYesterday": "no bills yesterday",
   "vsYesterday": "{{pct}}% vs yesterday",
   "tile": {
@@ -45,7 +45,7 @@
   },
   "recent": {
     "title": "Recent bills",
-    "viewRegister": "View register",
+    "viewRegister": "View bills",
     "empty": "No bills yet. Press N to make the first one.",
     "walkIn": "Walk-in"
   },

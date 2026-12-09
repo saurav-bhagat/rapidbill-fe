@@ -25,12 +25,12 @@ export function createReturnLocally(m: Mirror, owner: BillingOwner, input: Retur
 
     const lines = built.lines.map((x) => {
       const l = bill.lines[x.line]!
-      return { ...x, itemId: l.itemId, name: l.name, code: l.code, hsn: l.hsn, unit: l.unit, per: l.per ?? 1, baseUnit: l.baseUnit ?? l.unit, rate: l.rate, discPct: l.discPct, gstPct: l.gstPct }
+      return { ...x, itemId: l.itemId, name: l.name, code: l.code, hsn: l.hsn, unit: l.unit, per: l.per ?? 1, baseUnit: l.baseUnit ?? l.unit, rate: l.rate, discPct: l.discPct, gstPct: l.gstPct, ...(l.taxCategory && { taxCategory: l.taxCategory }) }
     })
     const record: SalesReturn = {
       id, workspaceId: owner.workspaceId, createdBy: owner.userId, createdAt: clientCreatedAt, updatedAt: clientCreatedAt,
-      number: '', date: input.date, invoiceId: bill.id, invoiceNo: bill.number, invoiceDate: bill.date, taxApplicable: bill.taxApplicable, interState,
-      partyId: bill.partyId, partyName: bill.partyName, partyGstin: bill.partyGstin, partyStateCode: bill.partyStateCode, partyAddress: bill.partyAddress,
+      number: '', date: input.date, invoiceId: bill.id, invoiceNo: bill.number, invoiceDate: bill.date, taxApplicable: bill.taxApplicable, rateTaxMode: bill.rateTaxMode, calcVersion: bill.calcVersion, interState,
+      partyId: bill.partyId, partyName: bill.partyName, partyGstin: bill.partyGstin, partyStateCode: bill.partyStateCode, partyAddress: bill.partyAddress, ...(bill.sellerSnapshot && { sellerSnapshot: bill.sellerSnapshot }), ...(bill.placeOfSupply && { placeOfSupply: bill.placeOfSupply }),
       lines, totals: built.totals, settlement: input.settlement, reason: input.reason, status: 'ACTIVE', waiting: true,
     }
     const effects = await apply(m, record, 1, clientCreatedAt)

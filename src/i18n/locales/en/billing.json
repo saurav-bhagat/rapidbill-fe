@@ -1,16 +1,16 @@
 {
   "loading": "Loading…",
-  "notFound": "That voucher no longer exists.",
+  "notFound": "That bill no longer exists.",
   "banner": {
     "editing": "Editing <num>{{number}}</num>. Saving replaces it and re-applies stock; the old quantities are put back first.",
-    "copied": "New voucher copied from <num>{{number}}</num>. Quantities are checked against stock as it is now.",
+    "copied": "New bill copied from <num>{{number}}</num>. Quantities are checked against stock as it is now.",
     "earlierMonth": "This bill is from an earlier month. If that month's GST return is already filed, change only remarks or details that do not change amounts, or make a credit note instead."
   },
   "header": {
-    "voucherNo": "Voucher no.",
-    "voucherNumber": "Voucher number",
-    "issueDate": "Issue date",
-    "voucherType": "Voucher type",
+    "voucherNo": "Bill no.",
+    "voucherNumber": "Bill number",
+    "issueDate": "Date",
+    "voucherType": "Bill type",
     "taxInvoiceGst": "Tax Invoice (GST)",
     "invoice": "Invoice",
     "challan": "Stock Issue Challan",
@@ -19,7 +19,7 @@
     "no": "No",
     "issueAt": "Issue at",
     "rateBasis": "Rate basis",
-    "saleRate": "Sale rate",
+    "saleRate": "Selling price",
     "costRate": "Cost rate",
     "partyRecipient": "Party / recipient",
     "unregistered": "Unregistered",
@@ -32,11 +32,13 @@
     "counterSale": "Counter sale, no party details",
     "remarksLabel": "Reference / vehicle / remarks",
     "remarksPlaceholder": "e.g. PO #442, Dispatched to Branch B",
-    "remarks": "Remarks"
+    "remarks": "Remarks",
+    "voucherNo_challan": "Challan no.",
+    "voucherNumber_challan": "Challan number"
   },
   "party": {
     "label": "Party",
-    "cash": "Cash / Counter Issue",
+    "cash": "Walk-in customer",
     "addNamed": "Add “{{name}}” as a new party",
     "add": "Add a new party"
   },
@@ -96,7 +98,7 @@
   "totals": {
     "itemsQty": "Items / Qty",
     "gross": "Gross",
-    "lineDiscount": "Line discount",
+    "lineDiscount": "Item discount",
     "billDiscount": "Bill discount",
     "taxable": "Taxable",
     "tax": "Tax",
@@ -126,7 +128,7 @@
     "badBillDisc": "Bill discount: use 5% or an amount like 250",
     "creditParty": "Choose a party for a credit sale",
     "badPaid": "Amount received now: enter an amount like 500",
-    "paidTooHigh": "Amount received must be less than the bill total. If it was paid in full, choose how it was paid instead of Credit",
+    "paidTooHigh": "Amount received must be less than the bill total. If it was paid in full, choose how it was paid instead of Pay later",
     "skipped_one": "{{count}} item no longer in inventory were skipped",
     "skipped_other": "{{count}} items no longer in inventory were skipped",
     "exceedCurrent_one": "{{count}} line is above the recorded stock. You can still save.",
@@ -138,10 +140,10 @@
     "updated": "Updated {{number}} · ₹{{amount}}",
     "saved": "Saved {{number}} · ₹{{amount}}",
     "itemAdded": "{{name}} added to inventory",
-    "saveFailed": "Could not save voucher",
+    "saveFailed": "Could not save bill",
     "savedOffline": "Saved {{number}} · ₹{{amount}} on this device. It will be sent when you are back online.",
     "updatedOffline": "Updated {{number}} · ₹{{amount}} on this device. It will be sent when you are back online.",
-    "numberFailed": "Could not get the next voucher number. You can type one."
+    "numberFailed": "Could not get the next bill number. You can type one."
   },
   "print": {
     "titleChallan": "Stock issue challan {{number}}",
@@ -152,8 +154,8 @@
     "close": "Close",
     "printPdf": "Print / Save as PDF",
     "saved": "Saved {{number}}. Stock and ledger are updated.",
-    "backToRegister": "Back to register",
-    "newVoucher": "New voucher",
+    "backToRegister": "Back to bills",
+    "newVoucher": "New bill",
     "waText": "Hello {{name}}, your bill {{number}} of {{amount}} from {{shop}} is ready. Thank you!",
     "waDue": "Balance due: {{due}}.",
     "waPay": "You can pay on UPI: {{upi}}",
@@ -164,15 +166,15 @@
   },
   "discard": {
     "titleEdit": "Discard your changes?",
-    "titleNew": "Discard this voucher?",
+    "titleNew": "Discard this bill?",
     "confirm": "Discard",
-    "bodyEdit": "Your edits are dropped and the voucher stays as it was saved.",
-    "bodyNew": "Everything entered on this voucher will be cleared. Nothing has been saved yet."
+    "bodyEdit": "Your changes will be lost. The saved bill stays unchanged.",
+    "bodyNew": "Everything entered on this bill will be cleared. Nothing has been saved yet."
   },
   "leave": {
     "title": "Leave without saving?",
     "confirm": "Leave and discard",
-    "body": "This voucher has unsaved items. Leaving now will discard them."
+    "body": "This bill has unsaved items. Leaving now will discard them."
   },
   "warn": {
     "title": "Check before saving",
@@ -195,5 +197,19 @@
     "done": "Done",
     "hint": "Ask the customer to scan with any UPI app. Check that the money reached you before you save the bill.",
     "noUpi": "Add your UPI ID in Settings, Invoice details to show a QR here."
+  },
+  "rateMode": {
+    "label": "Selling rates",
+    "exclusive": "GST extra",
+    "inclusive": "GST included",
+    "rateInclusive": "Rate (incl. GST)",
+    "rateExclusive": "Rate (excl. GST)",
+    "lockHint": "Choose before adding items. Saved bills keep their rate mode.",
+    "defaultLabel": "GST in selling price",
+    "defaultHint": "For new bills only. Inventory prices and old bills stay unchanged.",
+    "grossInclusive": "Gross (incl. GST)",
+    "discountHint": "Discount applies before GST is worked out. The final amount includes GST.",
+    "includedNote": "GST is included in rates and totals; the tax below is a breakdown.",
+    "netInclusive": "After discounts (incl. GST)"
   }
 }

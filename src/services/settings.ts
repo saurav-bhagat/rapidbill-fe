@@ -7,7 +7,7 @@ export const defaultSettings = (): Settings => {
   const now = new Date().toISOString()
   return {
     id: 'settings', workspaceId: WORKSPACE_ID, createdBy: LOCAL_USER, createdAt: now, updatedAt: now,
-    gstEnabled: true, printLanguage: 'en', companyName: '', address: '', phone: '',
+    defaultRateTaxMode: 'EXCLUSIVE', defaultGstPercent: null, gstEnabled: true, printLanguage: 'en', companyName: '', address: '', phone: '',
     gstin: '', stateCode: '', invoicePrefix: 'SI', defaultTaxMode: 'TAX_INVOICE',
     overIssue: 'ALLOW_WARN', roundOffDefault: true, paperSize: 'A4',
     bankName: '', bankAccount: '', bankIfsc: '', upiId: '',

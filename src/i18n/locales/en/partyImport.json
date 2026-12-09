@@ -98,7 +98,7 @@
   "warn": {
     "type": "Type \"{{value}}\" not understood: added as customer",
     "gstin": "GSTIN \"{{value}}\" is not valid: left blank",
-    "gstinCheck": "GSTIN \"{{value}}\": the check digit does not match. Please verify",
+    "gstinCheck": "GSTIN \"{{value}}\" looks incorrect. Check it again.",
     "state": "State \"{{value}}\" not recognised",
     "stateFromGstin": "The GSTIN says {{state}}: that state is used",
     "stateDefault": "No state in the file: set to {{state}}",

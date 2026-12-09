@@ -34,7 +34,7 @@ describe('import: Vyapar Export Items', () => {
       ['Toor Dal', 85.5, 'KG', 0, 16000, 13800, 10], // 0%: nothing to take out
       ['Tata Salt 1 Kg', 60, 'PCS', 0, 2800, 2400, 12],
       ['Parle-G 65 g', 12, 'BOX', 5, 12000, 10800, 2],
-      ['Loose Item', 3, 'BAG', 18, 4237, 4000, 10], // NONE = no rate: default 18%, then 50 incl. 18% -> 42.37
+      ['Loose Item', 3, 'BAG', undefined, 5000, 4000, 10], // NONE = missing: keep the source price until GST is chosen
     ])
     expect(p[4].data.altUnits).toEqual([{ unit: 'PCS', per: 24 }])
     expect(p[0].warnings).toEqual([])

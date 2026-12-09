@@ -1,3 +1,4 @@
+import type { SellerSnapshot, TaxCategory } from '@/lib/gstCompliance'
 import type { Paise } from '@/lib/money'
 
 export const WORKSPACE_ID = 'local_workspace'
@@ -13,10 +14,8 @@ export interface Meta {
 
 export type Unit = 'PCS' | 'BOX' | 'STRIP' | 'KG' | 'LTR' | 'NOS' | 'GM' | 'ML' | 'MTR' | 'FT' | 'SQFT' | 'DOZ' | 'PKT' | 'BAG' | 'ROLL' | 'SET' | 'PAIR' | 'SHEET' | 'TON' | 'QTL'
 export const UNITS: Unit[] = ['PCS', 'BOX', 'STRIP', 'KG', 'LTR', 'NOS', 'GM', 'ML', 'MTR', 'FT', 'SQFT', 'DOZ', 'PKT', 'BAG', 'ROLL', 'SET', 'PAIR', 'SHEET', 'TON', 'QTL']
-/** GST rates since the rate change of 22 September 2025 (3% is gold, silver and jewellery; 40% is luxury and sin goods). New items start at 18%. */
+/** GST rates since the rate change of 22 September 2025 (3% is gold, silver and jewellery; 40% is luxury and sin goods). New-item defaults are configured per business. */
 export const GST_SLABS = [0, 3, 5, 18, 40] as const
-/** The rate a new item starts with. */
-export const DEFAULT_GST = 18
 
 /** Another unit an item is also sold in: `per` of them make 1 of the item's own (stock) unit. 1 KG = 1000 GM is { unit: 'GM', per: 1000 }. */
 export interface AltUnit { unit: Unit; per: number }
@@ -37,6 +36,7 @@ export interface Item extends Meta {
   purchaseRate: Paise
   issueRate: Paise
   gstPercent: number
+  taxCategory?: TaxCategory
   currentStock: number
   lowStockThreshold: number
 }
@@ -63,6 +63,8 @@ export const RECEIPT_MODES = ['CASH', 'UPI', 'BANK'] as const
 export type ReceiptMode = (typeof RECEIPT_MODES)[number]
 
 export interface VoucherLine {
+  /** Stable within this voucher; absent on legacy records. */
+  lineId?: string
   itemId: string
   name: string
   code: string
@@ -81,6 +83,7 @@ export interface VoucherLine {
   rate: Paise
   discPct: number
   gstPct: number
+  taxCategory?: TaxCategory
   taxable: Paise
   tax: Paise
   total: Paise
@@ -92,6 +95,9 @@ export interface Voucher extends Meta {
   date: string
   mode: VoucherMode
   taxApplicable: boolean
+  /** Price entered on this bill. Absent on legacy bills = EXCLUSIVE. */
+  calcVersion?: 1 | 2
+  rateTaxMode?: 'EXCLUSIVE' | 'INCLUSIVE'
   rateBasis: 'SALE' | 'COST'
   partyId: string | null
   /** Snapshots so the invoice never changes if the party is edited later. */
@@ -99,6 +105,8 @@ export interface Voucher extends Meta {
   partyGstin: string
   partyStateCode: string | null
   partyAddress: string
+  sellerSnapshot?: SellerSnapshot
+  placeOfSupply?: string
   remarks: string
   lines: VoucherLine[]
   billDiscount: { type: 'PCT' | 'AMT'; value: number } | null
@@ -142,10 +150,15 @@ export interface StockLedgerEntry extends Meta {
 
 export interface Settings extends Meta {
   /** false = non-GST business: no tax is charged anywhere and invoices print without GST columns. */
+  /** Default for new items only. Missing/null means ask; never changes saved items or bills. */
+  defaultGstPercent?: number | null
+  /** New bills only; never reinterprets inventory prices or saved bills. */
+  defaultRateTaxMode?: 'EXCLUSIVE' | 'INCLUSIVE'
   gstEnabled: boolean
   /** Language printed on invoices and challans. Independent of the screen language. */
   printLanguage: 'en' | 'hi'
   companyName: string
+  hsnDigits?: 4 | 6
   address: string
   phone: string
   gstin: string
@@ -264,6 +277,7 @@ export interface ReturnLine {
   rate: Paise
   discPct: number
   gstPct: number
+  taxCategory?: TaxCategory
   taxable: Paise
   tax: Paise
   total: Paise
@@ -277,6 +291,8 @@ export interface SalesReturn extends Meta {
   invoiceId: string
   invoiceNo: string
   invoiceDate: string
+  calcVersion?: 1 | 2
+  rateTaxMode?: 'EXCLUSIVE' | 'INCLUSIVE'
   taxApplicable: boolean
   interState: boolean
   partyId: string | null
@@ -284,6 +300,8 @@ export interface SalesReturn extends Meta {
   partyGstin: string
   partyStateCode: string | null
   partyAddress: string
+  sellerSnapshot?: SellerSnapshot
+  placeOfSupply?: string
   lines: ReturnLine[]
   totals: { itemCount: number; totalQty: number; taxable: Paise; cgst: Paise; sgst: Paise; igst: Paise; roundOff: Paise; grandTotal: Paise }
   settlement: ReturnSettlement

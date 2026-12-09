@@ -1,9 +1,10 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { newId } from '@/lib/id'
 import { Info, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { blankRow, parseDisc, parseQty, parseRate, rowStatus, rowStockQty, rupeesText, defaultRate, usageByItem, type Row } from '@/lib/billing'
 import { sellingUnit, stockText, unitsOf } from '@/lib/units'
-import type { CalcLine } from '@/lib/calc'
+import type { CalcLine, RateTaxMode } from '@/lib/calc'
 import { formatAmount } from '@/lib/format'
 import type { Item } from '@/services'
 import { ItemCell, type SearchMemory } from './ItemCell'
@@ -13,6 +14,7 @@ export type Col = 'item' | 'qty' | 'unit' | 'rate' | 'disc'
 export interface GridHandle { focusCell: (row: number, col: Col) => void; pickItem: (row: number, item: Item) => void }
 
 interface Props {
+  rateTaxMode?: RateTaxMode
   rows: Row[]
   setRows: (fn: (r: Row[]) => Row[]) => void
   items: Item[]
@@ -31,7 +33,7 @@ interface Props {
 const cell = 'h-full w-full bg-transparent px-2 outline-none'
 
 export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
-  { rows, setRows, items, basis, blockOverIssue, taxApplicable, showGst, lineCalc, onActive, onRemove, onMessage }, ref,
+  { rows, setRows, items, basis, rateTaxMode = 'EXCLUSIVE', blockOverIssue, taxApplicable, showGst, lineCalc, onActive, onRemove, onMessage }, ref,
 ) {
   const { t } = useTranslation('billing')
   const box = useRef<HTMLDivElement>(null)
@@ -85,7 +87,13 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
 
   const pickItem = (i: number, item: Item) => {
     setRows((rs) => {
-      const next = rs.map((r, n) => (n === i ? { ...r, item, query: '', rate: rupeesText(defaultRate(item, basis)), rateTouched: false, disc: r.disc || '', unit: '' } : r))
+      const next = rs.map((r, n) => {
+        if (n !== i) return r
+        const sameItem = r.item?.id === item.id
+        // Re-selecting an existing line keeps the tax snapshot used by its identity.
+        const selected = sameItem ? { ...item, gstPercent: r.item!.gstPercent } : item
+        return { ...r, lineId: sameItem ? r.lineId ?? r.key : newId(), item: selected, query: '', rate: rupeesText(defaultRate(selected, basis, rateTaxMode, taxApplicable)), rateTouched: false, disc: r.disc || '', unit: '' }
+      })
       return i === next.length - 1 ? [...next, blankRow()] : next
     })
     focusCell(i, 'qty')
@@ -166,7 +174,7 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
         <thead>
           <tr className="h-8">
             {[['#', 36, 'center'], ['item', 0, 'left'], ['batch', 104, 'left'], ['exp', 58, 'left'], ['qty', 84, 'right'], ['unit', 72, 'left'], ['mrp', 84, 'right'], ['rate', 96, 'right'], ['disc', 68, 'right'], ['gst', 60, 'right'], ['amount', 116, 'right'], ['', 32, 'left']].filter(([h]) => showGst || h !== 'gst').map(([h, w, a]) => (
-              <th key={h as string} style={{ width: w ? (w as number) : undefined }} className={`sticky top-0 z-10 border-b border-line bg-sunken px-2 text-sm font-medium text-invoice-ink text-${a}`}>{h === '#' || h === '' ? h : t(`grid.col.${h}`)}</th>
+              <th key={h as string} style={{ width: w ? (w as number) : undefined }} className={`sticky top-0 z-10 border-b border-line bg-sunken px-2 text-sm font-medium text-invoice-ink text-${a}`}>{h === '#' || h === '' ? h : h === 'rate' && showGst ? t(rateTaxMode === 'INCLUSIVE' ? 'rateMode.rateInclusive' : 'rateMode.rateExclusive') : t(`grid.col.${h}`)}</th>
             ))}
           </tr>
         </thead>
@@ -192,12 +200,14 @@ export const BillingGrid = forwardRef<GridHandle, Props>(function BillingGrid(
                       items={items}
                       onQuery={(q) => patch(i, { query: q })}
                       onPick={(it) => pickItem(i, it)}
-                      onClear={(q) => patch(i, { item: undefined, query: q, qty: '', rate: '', disc: '', unit: '', rateTouched: false })}
+                      onClear={(q) => patch(i, { lineId: newId(), item: undefined, query: q, qty: '', rate: '', disc: '', unit: '', rateTouched: false })}
                       onAdvance={() => focusCell(i, 'qty')}
                       onRemove={() => onRemove(i)}
                       onFocused={() => onActive(i)}
                       showGst={showGst}
                       memory={memory}
+                      suggestedRate={it => defaultRate(it, basis, rateTaxMode, taxApplicable)}
+                      rateLabel={showGst ? t(rateTaxMode === 'INCLUSIVE' ? 'rateMode.rateInclusive' : 'rateMode.rateExclusive') : undefined}
                     />
                   </td>
                   <td className="truncate px-2 font-mono text-sm text-invoice-ink">{r.item?.batchNo || ''}</td>

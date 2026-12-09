@@ -1,7 +1,7 @@
 import { ResponsiveGroup } from '@/components/ui/ResponsiveGroup'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle2, Download, Plus, Upload, X } from 'lucide-react'
+import { CheckCircle2, Download, ListChecks, Plus, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLicense } from '@/license/store'
 import { useSync } from '@/offline/state'
@@ -11,6 +11,7 @@ import { stockText } from '@/lib/units'
 import { exportItems } from '@/lib/exportItems'
 import { useHotkey } from '@/lib/hotkeys'
 import { matchesQuery } from '@/lib/search'
+import { BULK_ITEM_LIMIT } from '@/lib/bulkItems'
 import { useAsync } from '@/lib/useAsync'
 import { services, type Item } from '@/services'
 import { toast } from '@/store/toast'
@@ -20,6 +21,8 @@ import { ItemFormDrawer } from '@/components/inventory/ItemFormDrawer'
 import { MovementsDrawer } from '@/components/inventory/MovementsDrawer'
 import { StockBadge, stockLevel } from '@/components/inventory/StockBadge'
 import { Badge } from '@/components/ui/Badge'
+import { BulkEditItems } from '@/components/inventory/BulkEditItems'
+import { StarterCatalogue } from '@/components/inventory/StarterCatalogue'
 import { LoadFailed } from '@/components/ui/LoadFailed'
 
 import { Button } from '@/components/ui/Button'
@@ -28,7 +31,7 @@ import { SearchInput } from '@/components/ui/SearchInput'
 import { VirtualTable, type SortState, type VColumn } from '@/components/ui/VirtualTable'
 
 type StockFilter = 'all' | 'low' | 'out'
-type Panel = null | 'movements' | 'form' | 'adjust' | 'import'
+type Panel = null | 'movements' | 'form' | 'adjust' | 'import' | 'bulk' | 'starter'
 
 const SORTERS: Record<string, (a: Item, b: Item) => number> = {
   code: (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }),
@@ -47,6 +50,7 @@ export function Inventory() {
   const [importResult, setImportResult] = useState<{ created: number; updated: number }>()
   const tCommon = useTranslation('common').t
   const canWrite = useLicense()?.canWrite ?? true
+  const online = useSync((x) => x.online)
   const waiting = useSync((x) => x.pendingIds)
   const refused = useSync((x) => x.failedIds)
   const { data: loaded, error: loadError, reload } = useAsync(() => services.items.list())
@@ -58,6 +62,8 @@ export function Inventory() {
   const [stockF, setStockF] = useState<StockFilter>('all')
   const [sort, setSort] = useState<SortState>({ key: 'code', dir: 'asc' })
   const [selectedId, setSelectedId] = useState<string>()
+  const [bulk, setBulk] = useState(false)
+  const [checked, setChecked] = useState<Set<string>>(() => new Set())
   const [panel, setPanel] = useState<Panel>(null)
   const [formMode, setFormMode] = useState<'new' | 'edit'>('new')
   const [version, setVersion] = useState(0)
@@ -76,6 +82,14 @@ export function Inventory() {
   }, [items, query, category, stockF, sort])
 
   const selected = items.find((i) => i.id === selectedId)
+  const bulkItems = rows.filter(i => checked.has(i.id))
+  const toggleChecked = (id: string) => setChecked(current => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else if (next.size < BULK_ITEM_LIMIT) next.add(id)
+    return next
+  })
+  const clearChecked = () => setChecked(new Set())
   const stats = useMemo(() => ({
     low: items.filter((i) => stockLevel(i) === 'low').length,
     out: items.filter((i) => stockLevel(i) === 'out').length,
@@ -83,17 +97,18 @@ export function Inventory() {
   }), [items])
 
   const refresh = () => { reload(); setVersion((v) => v + 1) }
-  const openNew = () => { setFormMode('new'); setPanel('form') }
+  const openNew = () => { setBulk(false); clearChecked(); setFormMode('new'); setPanel('form') }
   const openEdit = (i?: Item) => { if (!i) return; setSelectedId(i.id); setFormMode('edit'); setPanel('form') }
   const focusTable = () => document.querySelector<HTMLElement>('[role=grid]')?.focus()
 
   useHotkey('/', () => searchRef.current?.focus())
   useHotkey('n', openNew)
-  useHotkey('e', () => openEdit(selected))
-  useHotkey('a', () => selected && setPanel('adjust'))
+  useHotkey('e', () => { if (!bulk) openEdit(selected) })
+  useHotkey('a', () => { if (!bulk && selected) setPanel('adjust') })
   useHotkey('i', () => { if (loaded && canWrite) setPanel('import') })
 
   const columns: VColumn<Item>[] = [
+    ...(bulk ? [{ key: 'check', header: '', width: '48px', cell: (i: Item) => <input type="checkbox" aria-label={t('bulk.selectItem', { name: i.name })} checked={checked.has(i.id)} disabled={!checked.has(i.id) && checked.size >= BULK_ITEM_LIMIT} onChange={() => toggleChecked(i.id)} onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} className="h-4 w-4 accent-primary" /> }] : []),
     { key: 'code', header: t('col.code'), width: '96px', sortable: true, cell: (i) => <span className="font-mono text-ink-600">{i.code}</span> },
     { key: 'name', header: t('col.item'), sortable: true, cell: (i) => <span className="flex items-center gap-2"><span className="font-medium">{i.name}</span>{waiting.includes(i.id) && <Badge tone="warn">{tCommon('sync.notSynced')}</Badge>}{refused.includes(i.id) && <Badge tone="danger">{tCommon('sync.refused')}</Badge>}</span> },
     { key: 'category', header: t('col.category'), width: '140px', sortable: true, cell: (i) => <span className="text-ink-600">{i.category}</span> },
@@ -122,19 +137,21 @@ export function Inventory() {
   return (
     <div className="data-page flex h-full flex-col gap-3">
       <div className="page-toolbar">
-        <SearchInput value={query} onChange={setQuery} inputRef={searchRef} placeholder={t('page.searchPlaceholder')} onEnterResults={focusTable} />
+        <SearchInput value={query} onChange={value => { setQuery(value); clearChecked() }} inputRef={searchRef} placeholder={t('page.searchPlaceholder')} onEnterResults={focusTable} />
         <ResponsiveGroup inline label={t('responsive.filters', { ns: 'common' })} count={Number(!!category) + Number(stockF !== 'all')}>
-        <Select value={category} onChange={(e) => setCategory(e.target.value)} className="!w-44" aria-label={t('page.category')}>
+        <Select value={category} onChange={(e) => { setCategory(e.target.value); clearChecked() }} className="!w-44" aria-label={t('page.category')}>
           <option value="">{t('page.allCategories')}</option>
           {categories.map((c) => <option key={c}>{c}</option>)}
         </Select>
-        <Select value={stockF} onChange={(e) => setStockF(e.target.value as StockFilter)} className="!w-36" aria-label={t('page.stockLevel')}>
+        <Select value={stockF} onChange={(e) => { setStockF(e.target.value as StockFilter); clearChecked() }} className="!w-36" aria-label={t('page.stockLevel')}>
           <option value="all">{t('page.filterAll')}</option><option value="low">{t('page.filterLow')}</option><option value="out">{t('page.filterOut')}</option>
         </Select>
-        {(category || stockF !== 'all') && <button type="button" className="compact-filter-clear text-sm text-primary underline" onClick={() => { setCategory(''); setStockF('all') }}>{t('responsive.clearFilters', { ns: 'common' })}</button>}
+        {(category || stockF !== 'all') && <button type="button" className="compact-filter-clear text-sm text-primary underline" onClick={() => { setCategory(''); setStockF('all'); clearChecked() }}>{t('responsive.clearFilters', { ns: 'common' })}</button>}
         </ResponsiveGroup>
         <div className="ml-auto flex max-w-full flex-wrap gap-2">
+          {!bulk && <Button icon={<ListChecks size={14} />} disabled={!canWrite || !online || !settings || !items.length} onClick={() => { clearChecked(); setBulk(true) }}>{t('bulk.start')}</Button>}
           <Button icon={<Upload size={14} />} hotkey="i" disabled={!canWrite || !loaded} onClick={() => setPanel('import')}>{t('page.import')}</Button>
+          <Button disabled={!canWrite || !loaded} onClick={() => setPanel('starter')}>{t('starter.title')}</Button>
           <ResponsiveGroup label={t('responsive.export', { ns: 'common' })}>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('xlsx')}>.xlsx</Button>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => doExport('csv')}>.csv</Button>
@@ -142,6 +159,17 @@ export function Inventory() {
           <Button variant="primary" icon={<Plus size={14} />} hotkey="n" disabled={!canWrite} onClick={openNew}>{t('page.newItem')}</Button>
         </div>
       </div>
+
+      {panel === 'starter' && <StarterCatalogue onClose={() => setPanel(null)} onDone={refresh} />}
+      {bulk && <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-line bg-primary-soft p-3">
+        <div className="min-w-40 flex-1"><p className="font-medium text-heading" role="status">{t('bulk.selected', { count: bulkItems.length })}</p><p className="text-sm text-ink-600">{t('bulk.selectionHint')}</p></div>
+        <Button disabled={!rows.length || rows.length > BULK_ITEM_LIMIT} onClick={() => setChecked(new Set(rows.map(i => i.id)))}>{t('bulk.selectAll', { count: rows.length })}</Button>
+        <Button disabled={!checked.size} onClick={clearChecked}>{t('bulk.clearSelection')}</Button>
+        <Button onClick={() => { clearChecked(); setBulk(false) }}>{t('bulk.cancel')}</Button>
+        <Button variant="primary" disabled={!bulkItems.length || !canWrite || !online || !settings} onClick={() => setPanel('bulk')}>{t('bulk.review')}</Button>
+        {rows.length > BULK_ITEM_LIMIT && <p className="w-full text-sm text-warn">{t('bulk.limit', { count: BULK_ITEM_LIMIT })}</p>}
+        {!online && <p className="w-full text-sm text-warn">{t('bulk.offline')}</p>}
+      </div>}
 
       {importResult && <div role="status" className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-line bg-ok-soft p-3 text-ok"><CheckCircle2 size={20} /><div className="min-w-0 flex-1"><p className="font-medium">{ts('success.title')}</p><p className="text-sm">{ts('success.body', importResult)}</p></div><Button disabled={!canWrite} onClick={() => navigate('/issue/new')}>{ts('welcome.bill')}</Button><button onClick={() => setImportResult(undefined)} aria-label={tCommon('actions.close')} className="rounded p-2 hover:bg-surface"><X size={16} /></button></div>}
       <p className="summary-strip">
@@ -158,13 +186,17 @@ export function Inventory() {
         rowKey={(i) => i.id}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        onActivate={(i) => { setSelectedId(i.id); setPanel('movements') }}
-        activateOnClick
+        onActivate={(i) => { if (bulk) toggleChecked(i.id); else { setSelectedId(i.id); setPanel('movements') } }}
+        activateOnClick={!bulk}
+        onKeyExtra={(e, item) => { if (bulk && item && e.key === ' ') { e.preventDefault(); toggleChecked(item.id) } }}
+        rowClass={i => bulk && checked.has(i.id) ? 'bg-primary-soft' : ''}
         sort={sort}
         onSort={(key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))}
         empty={items.length === 0 ? t('page.emptyNone') : t('page.emptyFiltered')}
       />
-      <p className="keyboard-hint text-sm text-ink-400">{t('page.hints')}</p>
+      <p className="keyboard-hint text-sm text-ink-400">{t(bulk ? 'bulk.hints' : 'page.hints')}</p>
+
+      {panel === 'bulk' && <BulkEditItems items={bulkItems} gstEnabled={gstOn} onClose={() => { setPanel(null); refresh() }} onDone={updated => { toast.success(t('bulk.done', { count: updated })); setPanel(null); setBulk(false); clearChecked(); refresh() }} />}
 
       <ImportWizard open={panel === 'import'} items={items} onClose={() => setPanel(null)} onDone={(r) => { setImportResult(r); setPanel(null); refresh() }} />
       <MovementsDrawer item={selected} open={panel === 'movements'} version={version} onClose={() => setPanel(null)} onEdit={() => openEdit(selected)} onAdjust={() => setPanel('adjust')} />

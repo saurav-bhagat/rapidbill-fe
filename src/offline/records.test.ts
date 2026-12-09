@@ -41,6 +41,27 @@ type T = Awaited<ReturnType<typeof setup>>
 const offline = (t: T) => { t.setSync({ online: false }); handler = () => t.net() }
 
 describe('making items and parties on this device', () => {
+  it('refreshes current items after a bulk-edit conflict without applying the stale patch locally', async () => {
+    const t = await setup()
+    const original = { ...itemData('BULK'), id: 'bulk-item', updatedAt: 'before' }
+    const current = { ...original, category: 'Changed elsewhere', updatedAt: 'after' }
+    await t.m.putMany('items', [original])
+    handler = (path) => path === '/items/bulk-edit' ? new t.AppError('bulkItemsChanged') : { ...emptyFeed, items: [current] }
+    await expect((await t.services()).inventory.bulkEditItems({ items: [{ id: original.id, updatedAt: original.updatedAt }], patch: { gstPercent: 0 } })).rejects.toMatchObject({ key: 'bulkItemsChanged' })
+    expect(await t.m.get('items', original.id)).toEqual(current)
+    expect(sent.map(r => r.path)).toEqual(['/items/bulk-edit', '/sync/changes'])
+    expect(await t.listOutbox(t.m)).toHaveLength(0)
+  })
+
+  it('does not submit bulk editing while new items are waiting to sync', async () => {
+    const t = await setup()
+    const item = await t.createItemLocally(t.m, t.owner, itemData('WAITING'))
+    sent.length = 0
+    await expect((await t.services()).inventory.bulkEditItems({ items: [{ id: item.id, updatedAt: item.updatedAt }], patch: { category: 'New category' } })).rejects.toMatchObject({ key: 'syncFirst' })
+    expect(sent).toHaveLength(0)
+    expect((await t.m.get<Item>('items', item.id))?.category).toBe('')
+  })
+
   it('keeps a party and its dependent bill pending when the client header is rejected, then sends the same IDs in order', async () => {
     const t = await setup()
     const it = await t.createItemLocally(t.m, t.owner, itemData('I1'))

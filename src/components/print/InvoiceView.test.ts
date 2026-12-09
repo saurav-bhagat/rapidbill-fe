@@ -6,6 +6,7 @@ import invoiceEn from '@/i18n/locales/en/invoice.json'
 import invoiceHi from '@/i18n/locales/hi/invoice.json'
 import type { Settings, Voucher } from '@/services'
 import { InvoiceView } from './InvoiceView'
+import { snapshotSeller } from '@/lib/gstCompliance'
 import { formatAmount } from '@/lib/format'
 
 const settings = { gstEnabled: true, printLanguage: 'en', companyName: 'Sharma Medical', address: '12 MG Road', phone: '', gstin: '29ABCDE1234F1Z5', stateCode: '29' } as Settings
@@ -112,9 +113,9 @@ describe('a reprint shows what is due today', () => {
 })
 
 describe('reverse charge line', () => {
-  it('prints "Tax payable on reverse charge: No" on a tax invoice only when switched on', () => {
+  it('keeps reverse-charge disclosure on tax invoices even when the old preference is off', () => {
     expect(render(voucher(), { invoiceFields: { reverseCharge: true } as Settings['invoiceFields'] })).toContain('Tax payable on reverse charge')
-    expect(render(voucher())).not.toContain('reverse charge')
+    expect(render(voucher())).toContain('reverse charge')
   })
 })
 
@@ -165,5 +166,15 @@ describe('optional invoice rate column', () => {
     expect(hidden).toContain('Paracetamol')
     expect(hidden).toContain(formatAmount(v.totals.grandTotal))
     expect(JSON.stringify(v)).toBe(before)
+  })
+})
+
+ describe('historical invoice identity', () => {
+  it('prints the original seller, bank and place of supply after settings change', () => {
+    const v = voucher({ partyId: null, partyStateCode: null, placeOfSupply: '29', sellerSnapshot: snapshotSeller({ ...settings, companyName: 'Original Shop', bankName: 'Original Bank', bankAccount: '123456', upiId: 'original@upi' }) })
+    const html = render(v, { companyName: 'Changed Shop', stateCode: '27', bankName: 'Changed Bank', bankAccount: '999999', upiId: 'changed@upi' })
+    expect(html).toContain('Original Shop'); expect(html).toContain('Original Bank'); expect(html).toContain('Karnataka')
+    expect(html).not.toContain('Changed Shop'); expect(html).not.toContain('Changed Bank'); expect(html).not.toContain('changed@upi')
+    expect(html).toContain('3004')
   })
 })

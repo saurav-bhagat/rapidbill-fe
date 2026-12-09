@@ -7,6 +7,8 @@ import { matchesQuery } from '@/lib/search'
 import type { Item } from '@/services'
 
 interface Props {
+  suggestedRate?: (i: Item) => number
+  rateLabel?: string
   row: Row
   rowIndex: number
   items: Item[]
@@ -31,7 +33,7 @@ const POP_H = 330
 const stockClass = (i: Item) => (i.currentStock <= 0 ? 'text-danger' : i.currentStock <= i.lowStockThreshold ? 'text-warn' : 'text-ok')
 
 /** Item input with a floating, keyboard-driven picker. */
-export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdvance, onRemove, onFocused, showGst, memory }: Props) {
+export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdvance, onRemove, onFocused, showGst, memory, suggestedRate, rateLabel }: Props) {
   const { t } = useTranslation('billing')
   const cols = showGst ? 'grid-cols-[1fr_88px_110px_96px_72px_72px_48px]' : 'grid-cols-[1fr_88px_110px_96px_72px_72px]'
   const input = useRef<HTMLInputElement>(null)
@@ -125,7 +127,7 @@ export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdv
           onMouseDown={(e) => e.preventDefault()}
         >
           <div className={`grid shrink-0 ${cols} gap-x-2 border-b border-line bg-sunken px-3 py-1.5 text-sm font-medium text-ink-600`}>
-            <span>{t('picker.item')}</span><span>{t('picker.code')}</span><span>{t('picker.batch')}</span><span className="text-right">{t('picker.stock')}</span><span className="text-right">{t('picker.mrp')}</span><span className="text-right">{t('picker.rate')}</span>{showGst && <span className="text-right">{t('picker.gst')}</span>}
+            <span>{t('picker.item')}</span><span>{t('picker.code')}</span><span>{t('picker.batch')}</span><span className="text-right">{t('picker.stock')}</span><span className="text-right">{t('picker.mrp')}</span><span className="text-right">{rateLabel ?? t('picker.rate')}</span>{showGst && <span className="text-right">{t('picker.gst')}</span>}
           </div>
           <ul ref={list} role="listbox" className="min-h-0 flex-1 overflow-auto">
             {results.length === 0 && (
@@ -153,7 +155,7 @@ export function ItemCell({ row, rowIndex, items, onQuery, onPick, onClear, onAdv
                 <span className="truncate font-mono text-sm text-ink-600">{i.batchNo || '-'}</span>
                 <span className={`num font-medium ${stockClass(i)}`}>{stockText(i, i.currentStock)}</span>
                 <span className="num text-ink-600">{formatAmount(i.mrp)}</span>
-                <span className="num">{formatAmount(i.issueRate)}</span>
+                <span className="num">{formatAmount(suggestedRate?.(i) ?? i.issueRate)}</span>
                 {showGst && <span className="num text-ink-600">{i.gstPercent}%</span>}
               </li>
             ))}

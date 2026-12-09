@@ -79,7 +79,7 @@ function pricing(h: Linker) {
   ${section('questions', 'Before you choose', questions([
     ['Is Desktop a Windows installer?', 'Desktop refers to the browser-based web app on a computer. No separate Windows or macOS installer is advertised here.'],
     ['What happens when my trial or plan ends?', 'Your account becomes read-only: you can review existing records, print and export them. Renew the appropriate plan to create new records again.'],
-    ['Where do I buy a plan?', 'Sign in to the RapidBill website and open Plans & License. The mobile app currently displays plan status; purchasing links may not be available in the mobile store build.'],
+    ['Where do I buy a plan?', 'Sign in to the RapidBill website and open My plan. The mobile app currently displays plan status; purchasing links may not be available in the mobile store build.'],
   ]))}</div>`
 }
 
@@ -105,7 +105,7 @@ function importGuide(key: keyof typeof guideData, h: Linker) {
   ${note('What this moves', 'Supported item fields and stock quantities. This is a spreadsheet import, not live sync or a full accounting migration. Past invoices, payments and vouchers stay in the source software. Party import is a separate workflow.')}
   ${section('export', `1. Export from ${d.name}`, `<p>Keep a backup of the source data and choose a clear cutover date. Avoid importing an old stock snapshot after you have already started selling in RapidBill.</p>${videos(key)}${steps(d.exportSteps)}${d.source ? `<p class="small">Export reference: ${link(d.source, d.sourceLabel, 'target="_blank" rel="noopener noreferrer"')}. Screens and labels can differ by version.</p>` : ''}`)}
   ${section('review', '2. Import and review in RapidBill', steps([
-    ['Select your business and file', 'On web, open Inventory → Import, or use Setup help → Import items. Choose the spreadsheet and the worksheet containing the item rows. Accepted files are CSV, XLS and XLSX, up to 10 MB and 50,000 rows per sheet.'],
+    ['Select your business and file', 'On web, open Items &amp; stock → Import, or use Setup help → Import items. Choose the spreadsheet and the worksheet containing the item rows. Accepted files are CSV, XLS and XLSX, up to 10 MB and 50,000 rows per sheet.'],
     ['Check the header and columns', 'Confirm the row containing column titles. Review the suggested mappings for item name, code, unit, stock and prices. Leave unrelated columns unmapped.'],
     ['Choose how existing items are handled', 'Update & merge can change matching items. Skip duplicates leaves matching items out. For stock, Replace uses the file quantity; Add increases the quantity already in RapidBill. Use the preview to check the effect.'],
     ['Resolve the preview before importing', 'Review new, changed, skipped, error and warning rows. Correct selling prices or GST where needed, apply the edits and acknowledge their effects. Error and skipped rows are not imported. Confirm only when the preview matches your intended stock and item values.'],
@@ -123,14 +123,14 @@ function importGuide(key: keyof typeof guideData, h: Linker) {
 function firstBill(h: Linker) {
   return `<section class="hero"><div class="wrap narrow"><p class="eyebrow">Getting started</p><h1>Your first bill.<br>One step at a time.</h1><p class="intro">Start with one item and a real sale. You can build the rest of your catalogue as you go.</p></div></section><article class="wrap reading">
   ${section('business', '1. Check your business details', '<p>Choose the correct business. In Settings, confirm the business name, address, state and GST or non-GST setup. Enter the correct tax identity before making GST invoices.</p>')}
-  ${section('items', '2. Add an item or import a list', `<p>Open Inventory → New item and enter the item name, unit, selling price, GST and available stock. For an existing catalogue, use an import guide. A full catalogue import is optional.</p>${related(h,[['/guides/import-from-tallyprime/','TallyPrime'],['/guides/import-from-marg/','Marg'],['/guides/import-from-vyapar/','Vyapar']])}`)}
+  ${section('items', '2. Add an item or import a list', `<p>Open Items &amp; stock → New item and enter the item name, unit, selling price, GST and available stock. For an existing catalogue, use an import guide. A full catalogue import is optional.</p>${related(h,[['/guides/import-from-tallyprime/','TallyPrime'],['/guides/import-from-marg/','Marg'],['/guides/import-from-vyapar/','Vyapar']])}`)}
   ${section('bill', '3. Build and review the bill', steps([
-    ['Open the billing screen', 'On web, choose New Stock Issue. Confirm the date and voucher type, then choose a party or Cash / Counter Issue for a walk-in sale. The mobile app calls this New bill.'],
+    ['Open the billing screen', 'Choose New bill. Check the date and bill type, then choose a party or Walk-in customer.'],
     ['Add what you are selling', 'Choose items, enter quantities and review rates, discounts and GST. Check the available stock and the unit you are selling.'],
     ['Confirm the payment and totals', 'Choose the payment status. A credit bill needs a party so the balance is recorded against the right customer. Check the tax split, rounding and grand total.'],
   ]))}
   ${section('save', '4. Save, then print', `<p>On web, Save & Print saves the bill before opening the invoice preview. Use Print / Save as PDF from that preview. On mobile, Review & save leads to the saved-bill screen, where printing and PDF sharing are available.</p>${note('Saving is a business action', 'Saving records the sale and changes stock and any relevant party balance. Use your real sale details. Avoid saving practice bills into a live business just to test the layout.')}${shot(h,'billing.jpg','Saved RapidBill invoice and print controls','Actual saved invoice from a test business.')}`)}
-  ${section('next', '5. Return to your business', `<p>Find the saved bill in Issue Register on web or Bills on mobile. Review the item stock and party balance where applicable. Automatic setup guidance stops after the first saved bill or dismissal; Setup help remains available when you need it.</p>${link(h('/signup'),'Start your 15-day trial','class="button primary"')}`)}</article>`
+  ${section('next', '5. Return to your business', `<p>Find the saved bill in Bills &amp; challans on web or Bills on mobile. Review the item stock and party balance where applicable. Automatic setup guidance stops after the first saved bill or dismissal; Setup help remains available when you need it.</p>${link(h('/signup'),'Start your 15-day trial','class="button primary"')}`)}</article>`
 }
 
 function hub(h: Linker) {

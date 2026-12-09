@@ -1,9 +1,10 @@
-import { stateName } from './gst'
+import { GST_TEMPLATE } from './gstTemplate'
+import { checkGstin, stateName } from './gst'
 
 /**
  * The GST report the server works out (rapidbill-be/src/domain/gstReport.ts), and the Excel workbook made from it for the accountant.
- * The sheets and headers follow the GST offline tool's GSTR-1 Excel template, so it can be imported there (the tool makes the JSON the
- * portal takes). Same file in the web app (src/lib) and the phone app (src/core): keep them identical.
+ * gstSheets produces accountant working papers. gstUploadSheets separately follows the official GSTN template for the offline tool.
+ * The tool validates the filing workbook and generates the portal JSON. Same file in the web app (src/lib) and the phone app (src/core): keep them identical.
  */
 export interface Tax { taxable: number; igst: number; cgst: number; sgst: number }
 export interface RateRow extends Tax { rate: number }
@@ -17,7 +18,7 @@ export interface HsnRow extends Tax { hsn: string; description: string; uqc: str
 export interface DocRow { kind: 'INVOICE' | 'CREDIT_NOTE'; series: string; from: string; to: string; total: number; cancelled: number }
 export interface NilRow { interReg: number; intraReg: number; interUnreg: number; intraUnreg: number }
 export interface RegisterRow extends Tax { id: string; number: string; date: string; party: string; gstin: string; pos: string; total: number; status: 'ACTIVE' | 'CANCELLED'; against?: string }
-export type GstNoteKey = 'noSellerGstin' | 'nonGst' | 'challansLeftOut' | 'untaxedLeftOut' | 'b2bNoHsn' | 'b2csNegative' | 'customNumbers' | 'hsnBlank' | 'hsnNegative'
+export type GstNoteKey = 'noSellerGstin' | 'nonGst' | 'challansLeftOut' | 'untaxedLeftOut' | 'b2bNoHsn' | 'b2csNegative' | 'customNumbers' | 'hsnBlank' | 'hsnNegative' | 'invalidGstin' | 'legacySeller' | 'mixedSeller' | 'unknownTaxCategory' | 'hsnDigits'
 export interface GstReport {
   from: string
   to: string
@@ -28,11 +29,14 @@ export interface GstReport {
   cdnr: CdnrRow[]
   cdnur: CdnurRow[]
   nil: NilRow
+  exempt?: NilRow
+  nonGst?: NilRow
   hsn: { b2b: HsnRow[]; b2c: HsnRow[] }
   docs: DocRow[]
-  gstr3b: { outward: Tax; nil: number; interUnreg: { pos: string; taxable: number; igst: number }[] }
+  gstr3b: { outward: Tax; nil: number; nonGst?: number; interUnreg: { pos: string; taxable: number; igst: number }[] }
   counts: { invoices: number; cancelled: number; creditNotes: number; cancelledNotes: number }
   register: { bills: RegisterRow[]; creditNotes: RegisterRow[] }
+  issues?: { code: string; document: string; detail: string }[]
   notes: { key: GstNoteKey; count?: number }[]
 }
 
@@ -85,10 +89,10 @@ export function gstSheets(r: GstReport, noteText: (n: GstReport['notes'][number]
     ] },
     { name: 'exemp', rows: [
       ['Description', 'Nil Rated Supplies', 'Exempted(other than nil rated/non GST supply)', 'Non-GST Supplies'],
-      ['Inter-State supplies to registered persons', rs(r.nil.interReg), 0, 0],
-      ['Intra-State supplies to registered persons', rs(r.nil.intraReg), 0, 0],
-      ['Inter-State supplies to unregistered persons', rs(r.nil.interUnreg), 0, 0],
-      ['Intra-State supplies to unregistered persons', rs(r.nil.intraUnreg), 0, 0],
+      ['Inter-State supplies to registered persons', rs(r.nil.interReg), rs(r.exempt?.interReg ?? 0), rs(r.nonGst?.interReg ?? 0)],
+      ['Intra-State supplies to registered persons', rs(r.nil.intraReg), rs(r.exempt?.intraReg ?? 0), rs(r.nonGst?.intraReg ?? 0)],
+      ['Inter-State supplies to unregistered persons', rs(r.nil.interUnreg), rs(r.exempt?.interUnreg ?? 0), rs(r.nonGst?.interUnreg ?? 0)],
+      ['Intra-State supplies to unregistered persons', rs(r.nil.intraUnreg), rs(r.exempt?.intraUnreg ?? 0), rs(r.nonGst?.intraUnreg ?? 0)],
     ] },
     { name: 'hsn(b2b)', rows: [hsnHead, ...hsnRows(r.hsn.b2b)] },
     { name: 'hsn(b2c)', rows: [hsnHead, ...hsnRows(r.hsn.b2c)] },
@@ -101,12 +105,14 @@ export function gstSheets(r: GstReport, noteText: (n: GstReport['notes'][number]
       ['', 'Taxable Value', 'Integrated Tax', 'Central Tax', 'State/UT Tax'],
       ['3.1(a) Outward taxable supplies (net of credit notes)', rs(o.taxable), rs(o.igst), rs(o.cgst), rs(o.sgst)],
       ['3.1(c) Nil rated and exempted', rs(r.gstr3b.nil), '', '', ''],
+      ['3.1(e) Non-GST outward supplies', rs(r.gstr3b.nonGst ?? 0), '', '', ''],
       [],
       ['3.2 Inter-State supplies to unregistered persons', 'Place Of Supply', 'Taxable Value', 'Integrated Tax', ''],
       ...r.gstr3b.interUnreg.map((u) => ['', posText(u.pos), rs(u.taxable), rs(u.igst), '']),
     ] },
     { name: 'Sales register', rows: reg(r.register.bills, false) },
     { name: 'Credit notes', rows: reg(r.register.creditNotes, true) },
+    { name: 'Review', rows: [['Document', 'Check', 'Details'], ...(r.issues ?? []).map(i => [i.document, i.code, i.detail])] },
     { name: 'Notes', rows: [
       ['Business', r.seller.name], ['GSTIN', r.seller.gstin], ['Period', `${gstDate(r.from)} to ${gstDate(r.to)}`], [],
       ...(r.notes.length ? r.notes.map((n) => [noteText(n)]) : [['Nothing to check.']]),
@@ -129,4 +135,45 @@ export function periodOf(kind: 'month' | 'lastMonth' | 'quarter' | 'lastQuarter'
   let qs = qStart(m), qy = y
   if (kind === 'lastQuarter') { qs -= 3; if (qs < 1) { qs = 10; qy = y - 1 } }
   return { from: start(qy, qs), to: end(qy, qs + 2) }
+}
+
+/** Filing workbooks are separate from the accountant's working papers. */
+export function gstExportProblems(r: GstReport): string[] {
+  const invalidSeller = !r.seller.gstin || !!checkGstin(r.seller.gstin).errorKey || r.seller.gstin.slice(0, 2) !== r.seller.stateCode
+  const invalidBuyer = [...r.b2b, ...r.cdnr].some(x => !x.ctin || !!checkGstin(x.ctin).errorKey)
+  return [...new Set([
+    ...(!Array.isArray(r.issues) ? ['validationRequired'] : []),
+    ...(invalidSeller || invalidBuyer ? ['invalidGstin'] : []),
+    ...(r.issues ?? []).map(i => i.code),
+    ...r.notes.filter(n => ['noSellerGstin', 'nonGst', 'b2bNoHsn', 'hsnBlank', 'hsnNegative', 'b2csNegative', 'customNumbers', 'untaxedLeftOut'].includes(n.key)).map(n => n.key),
+    ...(!isFilingPeriod(r.from, r.to) ? ['filingPeriod'] : []),
+  ])]
+}
+export function gstUploadSheets(r: GstReport): Sheet[] {
+  const problems = gstExportProblems(r)
+  if (problems.length) throw new Error(`Review GST data before filing: ${problems.join(', ')}`)
+  const data = new Map(gstSheets(r, n => n.key).map(s => [s.name, s.rows.slice(1)]))
+  return Object.entries(GST_TEMPLATE).map(([name, header]) => {
+    const rows = data.get(name) ?? []
+    const h = header.map(row => [...row])
+    // Numeric summaries are values, not formula caches. Invoice totals count each invoice once, not once per rate.
+    const sum = (col: number) => Math.round(rows.reduce((n, row) => n + (typeof row[col] === 'number' ? row[col] as number : 0), 0) * 100) / 100
+    const unique = (col: number) => new Set(rows.map(row => row[col]).filter(Boolean)).size
+    const docSum = (key: number, value: number) => Math.round([...new Map(rows.map(row => [row[key], Number(row[value]) || 0])).values()].reduce((a, b) => a + b, 0) * 100) / 100
+    for (let col = 0; col < h[2].length; col++) if (typeof h[2][col] === 'number') h[2][col] = sum(col)
+    if (name === 'b2b,sez,de') { h[2][0] = unique(0); h[2][2] = unique(2); h[2][4] = docSum(2, 4) }
+    if (name === 'b2cl') { h[2][0] = unique(0); h[2][2] = docSum(0, 2) }
+    if (name === 'cdnr') { h[2][0] = unique(0); h[2][2] = unique(2); h[2][8] = docSum(2, 8) }
+    if (name === 'cdnur') { h[2][1] = unique(1); h[2][5] = docSum(1, 5) }
+    if (name.startsWith('hsn(')) h[2][0] = unique(0)
+    return { name, rows: [...h, ...rows] }
+  })
+}
+export const gstUploadFileName = (r: Pick<GstReport, 'from' | 'to' | 'seller'>) => gstFileName(r).replace('GSTR1-', 'GST-Upload-')
+
+export function isFilingPeriod(from: string, to: string): boolean {
+  const d = new Date(from + 'T00:00:00Z'), e = new Date(to + 'T00:00:00Z')
+  if (!Number.isFinite(d.getTime()) || !Number.isFinite(e.getTime()) || d.toISOString().slice(0, 10) !== from || e.toISOString().slice(0, 10) !== to) return false
+  const month = d.getUTCMonth(), span = (e.getUTCFullYear() - d.getUTCFullYear()) * 12 + e.getUTCMonth() - month
+  return d.getUTCDate() === 1 && to === new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).toISOString().slice(0, 10) && (span === 0 || (span === 2 && month % 3 === 0))
 }

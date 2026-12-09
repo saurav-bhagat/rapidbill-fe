@@ -1,3 +1,4 @@
+import { savedLineId } from '@/lib/calc'
 import { newId } from '@/lib/id'
 import { AppError, type ErrorKey, type ErrorParams } from '@/services/errors'
 import { api } from '@/services/http/client'
@@ -147,7 +148,7 @@ export function saveLocally(m: Mirror, owner: BillingOwner, input: VoucherInput 
     const entry: VoucherEntry = {
       id: voucher.id, seq: last + 1, status: 'pending', number: voucher.number, partyName: voucher.partyName, total: voucher.totals.grandTotal,
       // Send the number this device already printed on the bill.
-      payload: { ...input, number: voucher.number }, attempts: 0, createdAt: new Date().toISOString(),
+      payload: { ...input, sellerSnapshot: voucher.sellerSnapshot, number: voucher.number, lines: input.lines.map((l, i) => ({ ...l, lineId: voucher.lines[i].lineId })) }, attempts: 0, createdAt: new Date().toISOString(),
     }
     await m.batch([
       { store: 'items', put: changes<Item>('items') },
@@ -174,13 +175,16 @@ function differs(saved: Voucher | undefined, want: VoucherPayload): boolean {
   // a saved line is in an alternate unit only when it converts (per is not 1); in its own unit the payload leaves `unit` out
   const savedLines = saved.lines.map((l) => ({ ...l, unit: (l.per ?? 1) !== 1 ? l.unit : undefined }))
   return lines(savedLines) !== lines(want.lines)
+    || want.lines.some((l, i) => l.lineId !== undefined && (!saved.lines[i] || l.lineId !== savedLineId(saved.lines[i], i)))
+    || (saved.calcVersion ?? 1) !== (want.calcVersion ?? 1)
+    || (saved.rateTaxMode ?? 'EXCLUSIVE') !== (want.rateTaxMode ?? 'EXCLUSIVE')
     || saved.partyId !== want.partyId || saved.payment !== want.payment || saved.date !== want.date
     || (saved.paidAmount ?? 0) !== (want.paidAmount ?? 0) || (saved.paidMode ?? '') !== (want.paidMode ?? '')
     || (saved.remarks ?? '') !== (want.remarks ?? '') || JSON.stringify(saved.billDiscount ?? null) !== JSON.stringify(want.billDiscount ?? null)
 }
 
 /** The fields an item or party can be edited in (stock is never edited this way). */
-const ITEM_FIELDS = ['name', 'code', 'category', 'hsn', 'unit', 'batchNo', 'expiry', 'mrp', 'purchaseRate', 'issueRate', 'gstPercent', 'lowStockThreshold'] as const
+const ITEM_FIELDS = ['name', 'code', 'category', 'hsn', 'unit', 'batchNo', 'expiry', 'mrp', 'purchaseRate', 'issueRate', 'gstPercent', 'taxCategory', 'lowStockThreshold'] as const
 // The balance is not here on purpose: once credit bills have reached the server it is theirs to change, and an old opening balance must never overwrite it.
 const PARTY_FIELDS = ['name', 'type', 'gstin', 'stateCode', 'address', 'phone'] as const
 const pickFields = (o: object, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, (o as Record<string, unknown>)[k]]))
@@ -275,7 +279,7 @@ export function editWaiting(m: Mirror, owner: BillingOwner, id: string, input: V
     const entry: VoucherEntry = {
       ...e, status: 'pending', error: undefined, number: voucher.number, partyName: voucher.partyName, total: voucher.totals.grandTotal,
       seq: needsLater ? (all.at(-1)?.seq ?? e.seq) + 1 : e.seq,
-      payload: { ...input, id, number: voucher.number, clientCreatedAt: e.payload.clientCreatedAt },
+      payload: { ...input, id, sellerSnapshot: voucher.sellerSnapshot, number: voucher.number, lines: input.lines.map((l, i) => ({ ...l, lineId: voucher.lines[i].lineId })), clientCreatedAt: e.payload.clientCreatedAt },
     }
     await m.batch([
       { store: 'items', put: changes<Item>('items') },

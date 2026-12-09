@@ -30,8 +30,7 @@ import type { ErrorKey, ErrorParams } from '@/services/errors'
 export interface GstinResult { error?: string; warning?: string; errorKey?: ErrorKey; warningKey?: ErrorKey; params?: ErrorParams; stateCode?: string }
 
 /**
- * Blocking: wrong shape or unknown state code. Non-blocking: checksum mismatch
- * (typos are likely, but we should not stop billing over it).
+ * Validate format, state and checksum before saving a GSTIN.
  */
 export function checkGstin(raw: string): GstinResult {
   const g = raw.trim().toUpperCase()
@@ -39,6 +38,6 @@ export function checkGstin(raw: string): GstinResult {
   if (g.length !== 15 || !FORMAT.test(g)) return { error: 'GSTIN must be 15 characters, like 29ABCDE1234F1Z5', errorKey: 'gstinShape' }
   const stateCode = g.slice(0, 2)
   if (!STATES.some((s) => s.code === stateCode)) return { error: `Unknown state code ${stateCode}`, errorKey: 'gstinState', params: { code: stateCode } }
-  if (gstinCheckDigit(g.slice(0, 14)) !== g[14]) return { stateCode, warning: 'Check digit does not match. Double-check the number.', warningKey: 'gstinCheck' }
+  if (gstinCheckDigit(g.slice(0, 14)) !== g[14]) return { stateCode, error: 'GSTIN check digit does not match. Check the number.', errorKey: 'gstinCheck' }
   return { stateCode }
 }

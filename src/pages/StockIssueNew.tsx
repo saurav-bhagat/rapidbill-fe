@@ -7,7 +7,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { lineStockQty, sellingUnit } from '@/lib/units'
 import { blankRow, billableRows, parseBillDiscount, parseDisc, parseQty, parseRate, repriceRows, rowStockQty, rupeesText, type Row } from '@/lib/billing'
-import { calcVoucher, chargedInterState, matchSavedLines, type CalcLine } from '@/lib/calc'
+import { calcVoucher, CURRENT_CALC_VERSION, chargedInterState, matchSavedLines, savedLineId, billingGstEnabled, type CalcLine, type RateTaxMode } from '@/lib/calc'
 import { counterQrAmount } from '@/lib/qr'
 import { UpiQrModal } from '@/components/billing/UpiQrModal'
 import { formatAmount, formatINR, todayISO } from '@/lib/format'
@@ -67,6 +67,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   const [numberTouched, setNumberTouched] = useState(false)
   const [mode, setMode] = useState<VoucherMode>('TAX_INVOICE')
   const [taxYes, setTaxYes] = useState(true)
+  const [rateTaxMode, setRateTaxMode] = useState<RateTaxMode>('EXCLUSIVE')
   const [basis, setBasis] = useState<'SALE' | 'COST'>('SALE')
   const [partyId, setPartyId] = useState<string | null>(null)
   const [remarks, setRemarks] = useState('')
@@ -105,9 +106,12 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     flashTimer.current = window.setTimeout(() => setFlash(''), 3500)
   }, [])
 
+  const defaultsApplied = useRef(false)
   // ---- first-load defaults from settings
   useEffect(() => {
-    if (!settings || sourceId) return
+    if (!settings || sourceId || defaultsApplied.current) return
+    defaultsApplied.current = true
+    setRateTaxMode(settings.gstEnabled === false ? 'EXCLUSIVE' : settings.defaultRateTaxMode ?? 'EXCLUSIVE')
     setMode(settings.defaultTaxMode)
     setPayment(settings.defaultTaxMode === 'CHALLAN' ? 'INTERNAL' : 'PAID_CASH')
     setRoundOff(settings.roundOffDefault)
@@ -127,15 +131,17 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     hydratedFor.current = sourceId
     setHydrated(true)
     const missing = source.lines.filter((l) => !items.some((i) => i.id === l.itemId)).length
-    const filled: Row[] = source.lines.flatMap((l) => {
+    const filled: Row[] = source.lines.flatMap((l, index) => {
       const item = items.find((i) => i.id === l.itemId)
       if (!item) return []
       // sold in another unit: keep it while the item still lists that unit, otherwise show the quantity in the item's own unit
       const kept = (l.per ?? 1) !== 1 && sellingUnit(item, l.unit)
-      return [{ ...blankRow(), item, qty: String(kept ? l.qty : lineStockQty(l)), rate: rupeesText(l.rate), disc: l.discPct ? String(l.discPct) : '', rateTouched: true, unit: kept ? l.unit : '' }]
+      const blank = blankRow()
+      return [{ ...blank, lineId: editId ? savedLineId(l, index) : blank.lineId, item: editId ? { ...item, gstPercent: l.gstPct } : item, qty: String(kept ? l.qty : lineStockQty(l)), rate: rupeesText(l.rate), disc: l.discPct ? String(l.discPct) : '', rateTouched: true, unit: kept ? l.unit : '' }]
     })
     const bdText = source.billDiscount ? (source.billDiscount.type === 'PCT' ? `${source.billDiscount.value}%` : rupeesText(source.billDiscount.value)) : ''
     setRows([...filled, blankRow()])
+    setRateTaxMode(source.rateTaxMode ?? 'EXCLUSIVE')
     setMode(source.mode); setTaxYes(source.taxApplicable); setBasis(source.rateBasis)
     setPartyId(source.partyId && parties.some((p) => p.id === source.partyId) ? source.partyId : null)
     setRemarks(source.remarks); setBillDisc(bdText); setPayment(source.payment)
@@ -149,7 +155,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   }, [sourceId, source, settings, rawItems.length, items, parties, editId, showFlash, t])
 
   const party: Party | undefined = parties.find((p) => p.id === partyId)
-  const gstOn = settings?.gstEnabled !== false
+  const gstOn = billingGstEnabled(settings?.gstEnabled, editId ? source : undefined)
   const effTax = gstOn && (mode === 'TAX_INVOICE' ? true : taxYes)
 
   // ---- totals: one pure function drives the grid, the footer and the saved snapshot
@@ -158,16 +164,18 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   // Editing: lines from the saved bill keep the GST rate they were billed at, and the same party keeps the tax split it was charged
   // (the server applies the same rule when saving, so these totals are the saved totals).
   const keep = editId ? source : undefined
+  const calcVersion = keep ? keep.calcVersion ?? 1 : CURRENT_CALC_VERSION
   const sameParty = !!keep && (keep.partyId ?? null) === (partyId ?? null)
   const calc = useMemo(() => {
-    const savedOf = matchSavedLines(billable.map((r) => r.item.id), keep?.lines)
+    const savedOf = matchSavedLines(billable.map((r) => r.item.id), keep?.lines, billable.map(r => r.lineId))
     return calcVoucher({
+      rateTaxMode, calcVersion,
       lines: billable.map((r, i) => ({ qty: rowStockQty(r)!, rate: parseRate(r.rate) ?? 0, discPct: parseDisc(r.disc) ?? 0, gstPct: savedOf[i]?.gstPct ?? r.item.gstPercent })),
       taxApplicable: effTax, sellerState: settings?.stateCode ?? '', partyState: sameParty ? keep!.partyStateCode : party?.stateCode ?? null,
       ...(sameParty && { interState: chargedInterState(keep!.totals) }),
       billDiscount: bd && bd !== 'invalid' ? bd : undefined, roundOff,
     })
-  }, [billable, keep, sameParty, effTax, settings?.stateCode, party?.stateCode, bd, roundOff])
+  }, [rateTaxMode, calcVersion, billable, keep, sameParty, effTax, settings?.stateCode, party?.stateCode, bd, roundOff])
   // credit bills: what was received now, in paise ('invalid' when the text is not an amount)
   const paid: number | 'invalid' = payment === 'CREDIT' && paidNow.trim() ? (parseRate(paidNow) ?? 'invalid') : 0
   // paying by UPI now: the amount for the QR shown at the counter
@@ -184,7 +192,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     return rows.map((r) => byKey.get(r.key))
   }, [rows, billable, calc])
 
-  const signature = JSON.stringify([rows.map((r) => [r.item?.id, r.qty, r.unit, r.rate, r.disc]), partyId, remarks, billDisc, payment, paidNow, paidMode, mode, taxYes, basis, date, number, roundOff])
+  const signature = JSON.stringify([rows.map((r) => [r.lineId, r.item?.id, r.qty, r.unit, r.rate, r.disc]), partyId, remarks, billDisc, payment, paidNow, paidMode, mode, taxYes, basis, rateTaxMode, date, number, roundOff])
   // in edit mode the voucher is only "dirty" once it differs from what was loaded
   // runs in the render *after* the form was filled, so the signature already reflects the loaded voucher
   useEffect(() => { if (editId && hydrated && !baseline) setBaseline(signature) }, [editId, hydrated, signature, baseline])
@@ -213,10 +221,10 @@ export function StockIssueNew({ editId }: { editId?: string }) {
   // ---- header handlers
   const changeMode = (m: VoucherMode) => {
     setMode(m)
-    if (m === 'TAX_INVOICE') { setBasis('SALE'); setRows((rs) => repriceRows(rs, 'SALE')); setPayment((p) => (p === 'INTERNAL' ? 'PAID_CASH' : p)) }
+    if (m === 'TAX_INVOICE') { setBasis('SALE'); setRows((rs) => repriceRows(rs, 'SALE', rateTaxMode, gstOn)); setPayment((p) => (p === 'INTERNAL' ? 'PAID_CASH' : p)) }
     else setPayment((p) => (p === 'PAID_CASH' ? 'INTERNAL' : p))
   }
-  const changeBasis = (b: 'SALE' | 'COST') => { setBasis(b); setRows((rs) => repriceRows(rs, b)) }
+  const changeBasis = (b: 'SALE' | 'COST') => { setBasis(b); setRows((rs) => repriceRows(rs, b, rateTaxMode, effTax)) }
 
   const firstBlank = () => Math.max(0, rows.findIndex((r) => !r.item))
   const goGrid = () => grid.current?.focusCell(firstBlank(), 'item')
@@ -250,8 +258,8 @@ export function StockIssueNew({ editId }: { editId?: string }) {
     setSaving(true)
     try {
       const payload = {
-        number: numberTouched ? number : undefined, date, mode, taxApplicable: effTax, rateBasis: basis, partyId, remarks,
-        lines: billable.map((r) => ({ itemId: r.item.id, qty: parseQty(r.qty)!, rate: parseRate(r.rate)!, discPct: parseDisc(r.disc)!, ...(r.unit ? { unit: r.unit as Unit } : {}) })),
+        number: numberTouched ? number : undefined, date, mode, taxApplicable: effTax, rateTaxMode, calcVersion, rateBasis: basis, partyId, remarks,
+        lines: billable.map((r) => ({ lineId: r.lineId ?? r.key, itemId: r.item.id, qty: parseQty(r.qty)!, rate: parseRate(r.rate)!, discPct: parseDisc(r.disc)!, ...(r.unit ? { unit: r.unit as Unit } : {}) })),
         billDiscount: bd, roundOff, payment,
         ...(payment === 'CREDIT' && paid > 0 && { paidAmount: paid, paidMode }),
       }
@@ -319,14 +327,14 @@ export function StockIssueNew({ editId }: { editId?: string }) {
       <section className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2">
         <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
           <label className="block">
-            <span className="mb-0.5 block text-xs font-medium text-ink-600">{t('header.voucherNo')}</span>
+            <span className="mb-0.5 block text-xs font-medium text-ink-600">{t('header.voucherNo', { context: mode === 'CHALLAN' ? 'challan' : undefined })}</span>
             <input
               value={number}
               onChange={(e) => { setNumber(e.target.value); setNumberTouched(true) }}
               maxLength={MAX_NUMBER_LENGTH}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); dateInput.current?.focus() } }}
               className={`${input} w-36 font-mono`}
-              aria-label={t('header.voucherNumber')}
+              aria-label={t('header.voucherNumber', { context: mode === 'CHALLAN' ? 'challan' : undefined })}
             />
           </label>
           <label className="block">
@@ -346,6 +354,14 @@ export function StockIssueNew({ editId }: { editId?: string }) {
             <span className="mb-0.5 block text-xs font-medium text-ink-600">{t('header.voucherType')}</span>
             <Segmented label={t('header.voucherType')} value={mode} onChange={changeMode} options={[{ value: 'TAX_INVOICE', label: gstOn ? t('header.taxInvoiceGst') : t('header.invoice') }, { value: 'CHALLAN', label: t('header.challan') }]} />
           </div>
+          {gstOn && <label className="block max-w-xs">
+            <span className="mb-0.5 block text-xs font-medium text-ink-600">{t('rateMode.label')}</span>
+            <select aria-label={t('rateMode.label')} value={rateTaxMode} disabled={!!editId || rows.some(r => r.item)}
+              onChange={e => setRateTaxMode(e.target.value as RateTaxMode)} className={`${input} disabled:bg-sunken`}>
+              <option value="EXCLUSIVE">{t('rateMode.exclusive')}</option><option value="INCLUSIVE">{t('rateMode.inclusive')}</option>
+            </select>
+            <span className="mt-1 block text-xs text-ink-600">{t('rateMode.lockHint')}</span>
+          </label>}
           {mode === 'CHALLAN' && (
             <>
               {gstOn && <div>
@@ -400,6 +416,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
         setRows={setRows}
         items={items}
         basis={basis}
+        rateTaxMode={rateTaxMode}
         blockOverIssue={false}
         taxApplicable={effTax}
         showGst={gstOn}
@@ -416,6 +433,7 @@ export function StockIssueNew({ editId }: { editId?: string }) {
       <TotalsFooter
         ref={billDiscInput}
         calc={calc}
+        rateTaxMode={rateTaxMode}
         taxApplicable={effTax}
         gstEnabled={gstOn}
         billDisc={billDisc}

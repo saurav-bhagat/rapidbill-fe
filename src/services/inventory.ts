@@ -1,5 +1,7 @@
+import { itemTaxPatch, validTaxCategory } from '@/lib/gstCompliance'
 import { newId } from '@/lib/id'
 import { roundQty } from '@/lib/qty'
+import { BULK_ITEM_FIELDS, bulkItemChanges, emptyBulkItemDraft, parseBulkItemDraft, validBulkItemRequest, type BulkItemRequest } from '@/lib/bulkItems'
 import { AppError } from './errors'
 import { createRepo } from './repo'
 import { createLedgerService, stampLedger, type NewLedgerEntry } from './ledger'
@@ -13,6 +15,7 @@ type ItemData = Omit<Item, keyof Meta>
  * currentStock always equals the sum of its ledger deltas.
  */
 export interface InventoryService {
+  bulkEditItems(request: BulkItemRequest): Promise<{ updated: number }>
   createItem(data: ItemData): Promise<Item>
   /** Edits everything except stock. Stock only moves through the ledger. */
   updateItem(id: string, patch: Partial<Omit<ItemData, 'currentStock'>>): Promise<Item>
@@ -36,7 +39,26 @@ export function createInventoryService(adapter: StorageAdapter): InventoryServic
   }
 
   return {
+    async bulkEditItems(request) {
+      if (!validBulkItemRequest(request)) throw new AppError('bulkItemsInvalid')
+      const draft = emptyBulkItemDraft()
+      for (const field of BULK_ITEM_FIELDS) if (request.patch[field] !== undefined) draft[field] = { enabled: true, value: String(request.patch[field]) }
+      const { patch } = parseBulkItemDraft(draft)
+      const current = await items.list()
+      const byId = new Map(current.map(i => [i.id, i]))
+      const changed = new Set<string>()
+      for (const expected of request.items) {
+        const item = byId.get(expected.id)
+        if (!item) throw new AppError('bulkItemsChanged')
+        if (!bulkItemChanges([item], patch).length) continue
+        if (item.updatedAt !== expected.updatedAt) throw new AppError('bulkItemsChanged')
+        changed.add(item.id)
+      }
+      if (changed.size) await adapter.write('items', current.map(i => changed.has(i.id) ? { ...i, ...itemTaxPatch(i, patch), updatedAt: new Date().toISOString() } : i))
+      return { updated: changed.size }
+    },
     async createItem(data) {
+      if (!validTaxCategory(data.gstPercent, data.taxCategory)) throw new AppError('taxCategoryRate')
       await assertCodeFree(data.code)
       const stock = roundQty(data.currentStock)
       const item = await items.create({ ...data, currentStock: stock })
@@ -51,7 +73,11 @@ export function createInventoryService(adapter: StorageAdapter): InventoryServic
       const { currentStock: _ignored, ...safe } = patch as Partial<ItemData>
       void _ignored
       if (safe.code) await assertCodeFree(safe.code, id)
-      return items.update(id, safe)
+      const current = await items.get(id)
+      if (!current) throw new AppError('itemNotFound')
+      const next = itemTaxPatch(current, safe)
+      if (!validTaxCategory(next.gstPercent ?? current.gstPercent, next.taxCategory ?? current.taxCategory)) throw new AppError('taxCategoryRate')
+      return items.update(id, next)
     },
     async adjustStock(id, delta, note) {
       const item = await items.get(id)
@@ -73,6 +99,7 @@ export function createInventoryService(adapter: StorageAdapter): InventoryServic
       let created = 0, updated = 0
       for (const op of ops) {
         if (op.kind === 'create') {
+          if (!validTaxCategory(op.data.gstPercent, op.data.taxCategory)) throw new AppError('taxCategoryRate')
           if (codes.has(op.data.code.toUpperCase())) throw new AppError('itemCodeUsed', { code: op.data.code })
           codes.add(op.data.code.toUpperCase())
           const stock = roundQty(op.data.currentStock)
@@ -82,6 +109,8 @@ export function createInventoryService(adapter: StorageAdapter): InventoryServic
         } else {
           const it = byId.get(op.id)
           if (!it) throw new AppError('importItemGone')
+          op.patch = itemTaxPatch(it, op.patch)
+          if (!validTaxCategory(op.patch.gstPercent ?? it.gstPercent, op.patch.taxCategory ?? it.taxCategory)) throw new AppError('taxCategoryRate')
           Object.assign(it, op.patch, { updatedAt: now })
           updated++
           const d = roundQty(op.stockDelta ?? 0)

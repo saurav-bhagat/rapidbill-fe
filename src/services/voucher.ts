@@ -1,4 +1,5 @@
-import { calcVoucher, chargedInterState, matchSavedLines } from '@/lib/calc'
+import { snapshotSeller, taxCategoryOf } from '@/lib/gstCompliance'
+import { calcVoucher, chargedInterState, matchSavedLines, savedLineId, invalidLineIdentity, billingGstEnabled } from '@/lib/calc'
 import { newId } from '@/lib/id'
 import type { Paise } from '@/lib/money'
 import { roundQty } from '@/lib/qty'
@@ -12,12 +13,13 @@ import type { StorageAdapter } from './storage/localStorageAdapter'
 import { LOCAL_USER, WORKSPACE_ID, type Unit, type Item, type Party, type PaymentStatus, type ReceiptMode, type Settings, type StockLedgerEntry, type Voucher, type VoucherLine, type VoucherMode } from './types'
 
 /** `unit` is one of the item's alternate units; leave it out to sell in the item's own unit. `rate` is always per the item's own unit. */
-export interface VoucherLineInput { itemId: string; qty: number; rate: Paise; discPct: number; unit?: Unit }
+export interface VoucherLineInput { lineId?: string; itemId: string; qty: number; rate: Paise; discPct: number; unit?: Unit }
 
 export interface VoucherInput {
   /** Chosen by the device, so a bill sent twice is saved once. */
   id?: string
   /** When the bill was really made (it can reach the server later). */
+  sellerSnapshot?: import('@/lib/gstCompliance').SellerSnapshot
   clientCreatedAt?: string
   /** Leave empty to auto-assign the next number in the series. */
   number?: string
@@ -26,6 +28,8 @@ export interface VoucherInput {
   mode: VoucherMode
   /** Ignored for TAX_INVOICE (always taxed). */
   taxApplicable: boolean
+  calcVersion?: 1 | 2
+  rateTaxMode?: 'EXCLUSIVE' | 'INCLUSIVE'
   rateBasis: 'SALE' | 'COST'
   partyId: string | null
   remarks: string
@@ -147,14 +151,23 @@ export function createBillingService(adapter: StorageAdapter, owner: BillingOwne
 
     // An edit keeps what the bill was made with (same rule as the server): lines that were on it keep their saved name, HSN, GST rate,
     // batch and MRP, and the same party keeps its saved details and tax split. Only lines added now use today's item.
-    const savedOf = matchSavedLines(input.lines.map((l) => l.itemId), keep?.lines)
+    const identityIssue = invalidLineIdentity(input.lines.map(l => l.itemId), input.lines.map(l => l.lineId), keep?.lines)
+    if (identityIssue !== undefined) fail('lineIdentityInvalid', { n: identityIssue + 1 })
+    const savedOf = matchSavedLines(input.lines.map((l) => l.itemId), keep?.lines, input.lines.map(l => l.lineId))
     const sameParty = !!keep && (keep.partyId ?? null) === (input.partyId ?? null)
 
-    // Non-GST business: never any tax. Otherwise a Tax Invoice is always taxed and a Challan follows the toggle.
-    const taxApplicable = w.settings.gstEnabled === false ? false : input.mode === 'TAX_INVOICE' ? true : input.taxApplicable
+    // New bills follow business GST settings; invoice edits retain their original GST treatment. Challans follow the tax toggle.
+    const taxApplicable = billingGstEnabled(w.settings.gstEnabled, keep) && (input.mode === 'TAX_INVOICE' || input.taxApplicable)
+    const calcVersion = keep ? keep.calcVersion ?? 1 : input.calcVersion ?? 1
+    if (input.calcVersion !== undefined && input.calcVersion !== 1 && input.calcVersion !== 2) fail('calculationVersionRequired')
+    if (keep && (input.calcVersion ?? 1) !== calcVersion) fail('calculationVersionRequired')
+    const rateTaxMode = input.rateTaxMode ?? 'EXCLUSIVE'
+    if (rateTaxMode !== 'EXCLUSIVE' && rateTaxMode !== 'INCLUSIVE') fail('rateModeInvalid')
+    if (keep?.rateTaxMode === 'INCLUSIVE' && input.rateTaxMode === undefined) fail('rateModeRequired')
     const calc = calcVoucher({
+      rateTaxMode, calcVersion,
       lines: input.lines.map((l, i) => ({ qty: sold[i].stockQty, rate: l.rate, discPct: l.discPct, gstPct: savedOf[i]?.gstPct ?? byId.get(l.itemId)!.gstPercent })),
-      taxApplicable, sellerState: w.settings.stateCode, partyState: sameParty ? keep!.partyStateCode : party?.stateCode ?? null,
+      taxApplicable, sellerState: keep?.sellerSnapshot?.stateCode ?? w.settings.stateCode, partyState: sameParty ? keep!.partyStateCode : party?.stateCode ?? null,
       billDiscount: input.billDiscount ?? undefined, roundOff: input.roundOff,
       ...(sameParty && { interState: chargedInterState(keep!.totals) }),
     })
@@ -172,15 +185,18 @@ export function createBillingService(adapter: StorageAdapter, owner: BillingOwne
       const it = byId.get(l.itemId)!
       const s = savedOf[i]
       return {
+        lineId: s ? savedLineId(s, keep!.lines.indexOf(s)) : l.lineId ?? (keep ? newId() : `legacy:${i}`),
         itemId: it.id, name: s?.name ?? it.name, code: s?.code ?? it.code, hsn: s?.hsn ?? it.hsn, batchNo: s?.batchNo ?? it.batchNo, expiry: s?.expiry ?? it.expiry, unit: sold[i].unit,
-        qty: l.qty, per: sold[i].per, baseUnit: it.unit, stockQty: sold[i].stockQty, mrp: s?.mrp ?? it.mrp, rate: l.rate, discPct: l.discPct, gstPct: s?.gstPct ?? it.gstPercent,
+        qty: l.qty, per: sold[i].per, baseUnit: it.unit, stockQty: sold[i].stockQty, mrp: s?.mrp ?? it.mrp, rate: l.rate, discPct: l.discPct, gstPct: s?.gstPct ?? it.gstPercent, ...(s ? s.taxCategory && { taxCategory: s.taxCategory } : { taxCategory: taxCategoryOf(it.gstPercent, it.taxCategory) ?? 'UNCLASSIFIED' }),
         taxable: calc.lines[i].taxable, tax: calc.lines[i].tax, total: calc.lines[i].total,
       }
     })
     const voucher: Voucher = {
       id, workspaceId: owner.workspaceId, createdBy: owner.userId, createdAt: keep?.createdAt ?? now, updatedAt: now,
-      number, date: input.date, mode: input.mode, taxApplicable, rateBasis: input.rateBasis,
+      number, date: input.date, mode: input.mode, taxApplicable, rateTaxMode, calcVersion, rateBasis: input.rateBasis,
       partyId: party?.id ?? null,
+      ...(keep ? keep.sellerSnapshot && { sellerSnapshot: keep.sellerSnapshot } : { sellerSnapshot: snapshotSeller(w.settings) }),
+      ...(sameParty ? keep!.placeOfSupply && { placeOfSupply: keep!.placeOfSupply } : { placeOfSupply: party?.stateCode || (keep?.sellerSnapshot?.stateCode ?? w.settings.stateCode) }),
       ...(sameParty
         ? { partyName: keep!.partyName, partyGstin: keep!.partyGstin, partyStateCode: keep!.partyStateCode, partyAddress: keep!.partyAddress }
         : { partyName: party?.name ?? 'Cash / Counter Issue', partyGstin: party?.gstin ?? '', partyStateCode: party?.stateCode ?? null, partyAddress: party?.address ?? '' }),

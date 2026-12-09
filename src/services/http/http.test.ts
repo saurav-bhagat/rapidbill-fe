@@ -83,7 +83,7 @@ describe('api()', () => {
     const { tokens } = await import('./client')
     const { createHttpSettings } = await import('./services')
     tokens.set(session(1))
-    const saved = { id: 's', workspaceId: 'w', createdBy: 'u', createdAt: 'before', updatedAt: 'now', updatedBy: 'u', companyName: 'Test shop', terms: 'Original', paperSize: 'A4', invoiceFields: { terms: true } }
+    const saved = { id: 's', workspaceId: 'w', createdBy: 'u', createdAt: 'before', updatedAt: 'now', updatedBy: 'u', companyName: 'Test shop', terms: 'Original', paperSize: 'A4', invoiceFields: { terms: true }, defaultGstPercent: 0 }
     let written: unknown
     vi.stubGlobal('fetch', vi.fn(async (_input: URL | string, init?: RequestInit) => {
       if (init?.method !== 'PUT') return json(200, saved)
@@ -93,7 +93,9 @@ describe('api()', () => {
     const settings = createHttpSettings()
     const current = await settings.get()
     await settings.save({ ...current, terms: 'Updated footer', paperSize: 'A5' })
-    expect(written).toEqual({ companyName: 'Test shop', terms: 'Updated footer', paperSize: 'A5', invoiceFields: { terms: true } })
+    expect(written).toEqual({ companyName: 'Test shop', terms: 'Updated footer', paperSize: 'A5', invoiceFields: { terms: true }, defaultGstPercent: 0 })
+    await settings.save({ defaultGstPercent: null })
+    expect(written).toEqual({ defaultGstPercent: null })
   })
 
   it('keeps the web and business headers when a party save retries after token renewal', async () => {

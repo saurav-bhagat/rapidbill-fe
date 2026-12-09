@@ -11,7 +11,7 @@
     "PAID_CASH": "Paid · Cash",
     "PAID_UPI": "Paid · UPI",
     "PAID_BANK": "Paid · Bank",
-    "CREDIT": "Credit / Ledger",
+    "CREDIT": "Pay later",
     "INTERNAL": "Internal stock transfer"
   },
   "actions": {
@@ -42,28 +42,28 @@
       "title": "Home"
     },
     "newIssue": {
-      "label": "New Stock Issue",
-      "title": "New Stock Issue"
+      "label": "New bill",
+      "title": "New bill"
     },
     "register": {
-      "label": "Issue Register",
-      "title": "Stock Issue Register"
+      "label": "Bills & challans",
+      "title": "Bills & challans"
     },
     "inventory": {
-      "label": "Inventory",
-      "title": "Inventory Master"
+      "label": "Items & stock",
+      "title": "Items & stock"
     },
     "parties": {
       "label": "Parties",
-      "title": "Parties & Departments"
+      "title": "Parties"
     },
     "settings": {
       "label": "Settings",
-      "title": "Business & Print Settings"
+      "title": "Settings"
     },
     "license": {
-      "label": "Plans & License",
-      "title": "Plans & License"
+      "label": "My plan",
+      "title": "My plan"
     },
     "earn": {
       "label": "Earn",
@@ -100,7 +100,7 @@
   },
   "sync": {
     "offline": "Offline",
-    "offlineHint": "No connection. You can browse and print; saving needs the internet for now.",
+    "offlineHint": "Offline. New bills save on this device and sync when online. Some actions need internet.",
     "syncing": "Syncing…",
     "lastSynced": "Last synced {{time}}",
     "updateReady": "Update available",

@@ -1,5 +1,5 @@
 {
-  "title": "Plans & License",
+  "title": "My plan",
   "card": {
     "trial": "Free trial",
     "trialEnded": "Trial ended",
@@ -51,11 +51,11 @@
     "taxes": "Prices are before GST. {{percent}}% GST is added when you pay."
   },
   "current": {
-    "title": "Your license",
+    "title": "Your plan",
     "trialTitle": "You are on the free trial",
     "trialBody_one": "{{count}} day left. Everything works, so try it on real bills. Choose a plan any time before it ends and no days are lost.",
     "trialBody_other": "{{count}} days left. Everything works, so try it on real bills. Choose a plan any time before it ends and no days are lost.",
-    "expiredTitle": "Your license has ended",
+    "expiredTitle": "Your plan has ended",
     "expiredTrial": "Your free trial ended on {{date}}. Your data is safe and you can view, print and export it. Choose a plan to start billing again.",
     "expiredPaid": "Your plan ended on {{date}}. Your data is safe and you can view, print and export it. Renew to start billing again.",
     "plan": "Plan",

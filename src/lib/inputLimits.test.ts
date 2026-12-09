@@ -6,7 +6,7 @@ import { autoMap, buildPreview } from './importer'
 describe('API-aligned text limits', () => {
   for (const [key, max] of Object.entries(ITEM_TEXT_LIMITS)) {
     it(`accepts the ${key} boundary and refuses an overlong item`, () => {
-      const d = { ...emptyDraft('ITM-1'), name: 'Soap', issueRate: '10', [key]: 'a'.repeat(max) }
+      const d = { ...emptyDraft('ITM-1'), gstPercent: '18', name: 'Soap', issueRate: '10', [key]: 'a'.repeat(max) }
       expect(validateItemDraft(d, []).value).toBeDefined()
       expect(validateItemDraft({ ...d, [key]: 'a'.repeat(max + 1) }, []).errors[key as keyof typeof ITEM_TEXT_LIMITS]).toMatchObject({ key: 'form.err.tooLong' })
       expect(validateItemDraft({ ...d, [key]: 'a'.repeat(10000) }, []).value).toBeUndefined()

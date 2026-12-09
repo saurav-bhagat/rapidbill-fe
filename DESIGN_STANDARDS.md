@@ -47,7 +47,7 @@ Use `ok` / `ok-soft`, `warn` / `warn-soft`, and `danger` / `danger-soft` for the
 ## Controls and navigation
 
 - Reuse `Button`, `Field`, `Input`, `Select`, `Textarea`, `SearchInput`, `Segmented`, `Badge`, and the shared table components.
-- A local primary action gets the matte blue fill. Supporting actions use white/ghost styling; the global New Stock Issue shortcut is secondary when another page owns the primary action.
+- A local primary action gets the matte blue fill. Supporting actions use white/ghost styling; the global New bill shortcut is secondary when another page owns the primary action.
 - Sidebar text is slate, with a deeper blue selected fill and a left marker. Preserve the collapsed navigation, business switcher, account controls, and keyboard hints.
 - Keep 36px standard controls, existing keyboard navigation, visible focus outlines, error labels, disabled states, and existing accessibility names.
 - Drawer/modal headers use `section`; bodies stay white. Panels must fit the viewport and keep their existing scrolling and close behavior.
@@ -112,8 +112,58 @@ Keep the current wide-screen presentation as the default. Respond to available C
 - `AppShell` names the content-width container `workspace`. Compact workspace rules at 80rem, 62rem and 40rem progressively disclose secondary controls, stack sections and provide narrow-screen fallbacks. Container rules must outrank existing Tailwind viewport variants; do not change wide defaults to fix a compact case.
 - Short/narrow windows use the icon sidebar automatically (below 1280px width or 700px height, adjusted for the app text scale). Compact expansion is temporary UI state; it must not overwrite the saved wide-screen sidebar preference. Below 768px, expanded navigation overlays the page and closes after selecting a destination.
 - Dismiss temporary navigation for every route change, including business/license links, shortcuts and browser history, and before business-switcher actions open a dialog. Keep the navigation layer below shared dialogs so their fields and close controls remain reachable.
-- Keep the page title, current business, account and sync/error status accessible. Tools contains support, language, text-size and shortcut controls when space is limited. Keep one obvious page-level primary action; the duplicate top-bar New Stock Issue action can disappear in compact layouts while its sidebar link and keyboard shortcut remain.
+- Keep the page title, current business, account and sync/error status accessible. Tools contains support, language, text-size and shortcut controls when space is limited. Keep one obvious page-level primary action; the duplicate top-bar New bill action can disappear in compact layouts while its sidebar link and keyboard shortcut remain.
 - Reuse `ResponsiveGroup`: controls stay inline on wide screens, with labelled disclosures on compact screens. Filters show an active count, preserve values when closed and expose Clear filters. More/Export groups retain disabled states, permissions and original handlers. Escape closes the disclosure and restores focus; outside clicks close it.
 - Prefer smaller surrounding gaps to smaller text. Tables scroll within their own frame and retain all columns, selection, sorting and statuses. Keep the virtual table's 40px row / 36px header geometry unchanged. Long billing lists keep the focused field visible, with totals/actions accessible on compact laptops; very narrow screens may use normal page scrolling.
 - Settings, dashboard/report summaries, onboarding, plans and administration stack according to available workspace width. Invoice settings use Settings/Preview when two panes no longer fit; the actual print renderer and 85% preview default remain unchanged. Dialog bodies scroll independently of accessible header/footer actions.
 - Verify populated and empty signed-in screens with long business/account names, English/Hindi and enlarged text. Cover a wide baseline (1680×900), compact laptop (1280×650), short laptop (1024×600), tablet (768×900) and narrow fallback. Include disclosure keyboard access, active filters, sidebar preference restoration, invoice preview, drawers and 20+ item billing. Keep production accounts and data out of fixture creation.
+
+## Business GST defaults and import review
+
+Keep the optional new-item GST default in each business’s settings. Unset means the user chooses a rate; explicit 0% remains a real choice. Never infer rates from business type or overwrite existing items or saved invoices when the default changes. On import, show one soft-blue missing-rate choice for new items, with an unchecked option to remember it for this business. Preserve supplied rates and existing-item rates when the file is blank. Require individual review of invalid rates and block import while GST is unresolved. Keep tax-inclusive source prices available during review so changing GST derives the correct pre-tax price without repeated rounding.
+
+## Inventory bulk editing
+
+Keep bulk selection optional so the normal inventory table and single-item keyboard flow remain unchanged. Show checkboxes and a soft-blue selected-count bar only in bulk mode. Select all means all matching filtered items, up to 5,000; search/filter changes clear selection, sorting does not. Space or Enter toggles the focused item.
+
+Support GST, category, HSN and low-stock alerts only. Each field starts at Keep unchanged; enable it explicitly, including deliberate blank category/HSN clears. Review changed values and item counts before saving, skip already-matching items, and explain that prices, units, stock and saved bills are preserved. Use the authenticated transactional bulk endpoint, not repeated individual saves or the import endpoint. Block duplicate submission and require fresh review after a concurrent-change conflict. Bulk editing needs connectivity and synced item/party records. Deploy the backend endpoint before releasing this web UI.
+
+## GST-inclusive rate entry
+
+Each new bill explicitly saves `rateTaxMode` (EXCLUSIVE or INCLUSIVE); missing means EXCLUSIVE for old bills, clients and drafts. A business default only affects new bills, never stored inventory prices or imports. Inventory remains exclusive; inclusive billing converts suggested prices once for entry. Choose mode before adding items; lock it while items exist and while editing a saved bill. Keep concise translated rate labels, a discount explanation, and the saved mode on A4/A5, thermal receipts and credit notes.
+
+Inclusive bills multiply entered price by base-unit quantity, apply line and allocated bill discounts to the inclusive amount, then extract each line's GST. Preserve integer paise and split remainders deterministically. An inclusive fixed discount is the exact reduction in payable before optional rupee rounding. Use the same calculator on web, app and backend. Preserve old bill snapshots and reject edits from clients that omit the mode on inclusive bills. Deploy backend first; update both clients together. No inventory migration or historic recalculation.
+
+Editing a saved invoice retains its original GST/non-GST treatment even after the business changes registration settings. New and copied bills use current business settings. Carry the saved rate mode through browser-data uploads and offline retries as well as normal saves.
+
+## Calculation compatibility
+
+New web/app bills and copied bills use calculation version 2: allocate the bill discount by rounded cumulative proportions in both GST-extra and GST-included modes. Each line receives between zero and its after-line-discount value, and all shares sum exactly to the bill discount. Save `calcVersion` with the voucher and carry it through API payloads, offline queues, browser uploads and mobile drafts.
+
+Missing `calcVersion` means version 1 for historical vouchers, old clients and old drafts. Editing retains the saved version; never silently upgrade a saved bill or recalculate its printed snapshot. Reject edits that claim another version (including old clients omitting the version on a version-2 bill) before stock or balances are persisted. Copies are new bills and use version 2. Deploy the backend before the updated clients. Compatibility preserves historical allocation quirks; it does not rewrite old tax amounts.
+
+Saved invoice lines carry stable internal `lineId` values so deleting or reordering repeated items cannot swap their historical GST or item details. Legacy lines receive deterministic identities from their original positions, retained on later edits. New lines and copies get new identities; clearing or replacing an item starts a new line identity. New clients send identities for every line, and the server rejects partial, duplicate or wrong-item identities. Preserve identities through offline edits, retries and browser-data uploads. These IDs are internal and never printed.
+
+## Plain English wording
+
+Use short, familiar English for Indian shop owners, with the same terms on web and app. Prefer New bill, Bills & challans, Items & stock, My plan, Selling price, Item discount, Stock history and Match columns. Mobile tab labels may use Bills and Items to fit. Use Bill no. for invoices and Challan no. for challans; keep the actual document titles and tax terminology.
+
+Keep GST included / GST extra, MRP, GSTIN, HSN/SAC, opening balance and credit note. Use Party where customers, departments or branches are supported; use Customer only in sales-specific contexts. Pay later is the payment choice; it does not rename credit notes or ledger entries. Use Adjust balance and Cash/UPI/Bank refund for return settlement choices.
+
+Buttons should describe the action in a few words. Help text should explain one useful point. Errors should say what happened and what to do next, without technical terms such as rolled back. Do not shorten away stock changes, balance effects, data-loss warnings, import limits or payment uncertainty. Offline messages must distinguish new bills saved on the device from actions that need internet. Preserve translation keys, interpolation values, plural forms and accessible labels; update related help and guides when a screen is renamed.
+
+
+### GST document and export safeguards
+
+New bills retain seller identity, bank/UPI details, place of supply and item tax classification. Reprints use those saved facts with current layout preferences; edits and credit notes retain them. Do not backfill legacy documents with current business details. A rejected offline sync must retain the bill and explain the identity mismatch.
+
+Keep HSN/SAC, buyer GSTIN/address, place of supply and reverse-charge status visible on GST invoices. Use the previous-financial-year turnover choice for 4/6-digit HSN review. Zero GST must distinguish nil-rated, exempt and non-GST; unknown legacy classifications need review, never a guessed exemption.
+
+Keep accountant working papers separate from the GST upload workbook. The latter uses the GSTN V2.2 template's sheet names and four-row headers; validate whole filing periods, identity, GSTIN checksum and HSN/classification before enabling export. The shared template came from https://tutorial.gst.gov.in/offlineutilities/returns/gst_offline_tool.zip (checked 8 December 2026). Test serialized XLSX headers against the official template when updating it. Template alignment does not replace testing in the GST offline utility. Deploy backend validation and snapshots before these clients.
+
+
+## Starter catalogue
+
+Keep selection separate from review, with no preselected items. Use soft blue summaries and the shared controls. Category filters allow multiple choices; collapse the category controls initially on phones so items remain visible. Keep Add/Back controls visible while the list scrolls and preserve edited values when filtering or moving between steps. Pack size stays in the name; prices/stock are empty inputs until the customer enters them. Clearly label tax suggestions and deferred ₹0 prices before an unchecked final confirmation. Keep sources and additional item fields expandable. Use a standard non-recycling list for editable mobile rows, and verify typing, focus, small screens and large text on a native device before release. See docs/ONBOARDING.md for data and retry boundaries.
+
+Starter catalogue shop types use wrapping multi-select controls in the shared soft-blue style. Keep category filtering separate, retain selected items and edits when filters change, and show a count for selections hidden by filters. Keep model codes in names, source details expandable, and single-piece/pipe-length unit guidance in review. Never prefill dealer bundle quantities as stock.

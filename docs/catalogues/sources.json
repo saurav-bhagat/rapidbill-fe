@@ -1,0 +1,83 @@
+{
+  "checkedOn": "2026-12-09",
+  "sources": [
+    {
+      "id": "roma",
+      "url": "https://enarayan.com/wp-content/uploads/2026/09/ROMA-Classic-SEP-2026.pdf",
+      "file": "anchor-roma.pdf",
+      "sha256": "456aff3bd1300587525f3ac512009842b510fba149c47088696ab95a96afd7ad",
+      "sourceLevel": "Dealer-hosted brand PDF",
+      "usedPdfPages": [
+        2
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "gsd",
+      "url": "https://www.goldmedalindia.com/img/technical-leaflets-v1/pdf/brochures2/GSD-Price-List-2026-New.pdf",
+      "file": "GSD-Price-List-2026-New.pdf",
+      "sha256": "8bb0ed983669bfc792a6fab54957e380f9d6cccf1904b5a273dccfd6e48efbb9",
+      "sourceLevel": "Official brand",
+      "usedPdfPages": [
+        14
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "led",
+      "url": "https://www.goldmedalindia.com/img/technical-leaflets-v1/pdf/brochures2/Goldmedal-Led-Pricelist-Consumer-Lighting-2026.pdf",
+      "file": "Goldmedal-Led-Pricelist-Consumer-Lighting-2026.pdf",
+      "sha256": "869fa7241bd0ace969bef999c878da4d51e3615aebfa5a74751a5046a9b0a4b0",
+      "sourceLevel": "Official brand",
+      "usedPdfPages": [
+        126
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "fan",
+      "url": "https://www.goldmedalindia.com/img/technical-leaflets-v1/pdf/brochures2/FAN_CATALOGUE_2025.pdf",
+      "file": "FAN_CATALOGUE_2025.pdf",
+      "sha256": "d6400ca7cee8843b11391dd615e5371ea001fedbe7281da8f6adc95ae05832b0",
+      "sourceLevel": "Official brand",
+      "usedPdfPages": [
+        29
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "ash",
+      "url": "https://hindustanpipes.com/CPVC%20PRICE%20LIST.pdf",
+      "file": "ashirvad-cpvc-dealer.pdf",
+      "sha256": "ce586660b07362d8be71a9dd202d6875988217ec2816fa50e70a50108763f425",
+      "sourceLevel": "Dealer-hosted brand PDF",
+      "usedPdfPages": [
+        2,
+        10
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "swr",
+      "url": "https://hindustanpipes.com/SWR%20PRICE%20LIST.pdf",
+      "file": "ashirvad-swr-dealer.pdf",
+      "sha256": "afd04cd59d5b48849863fe805d217153d9677a17fd372f7e9553585cfd936ff8",
+      "sourceLevel": "Dealer-hosted brand PDF",
+      "usedPdfPages": [
+        7
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    },
+    {
+      "id": "sup",
+      "url": "https://5.imimg.com/data5/SELLER/Doc/2025/5/513763711/HE/PD/WK/151789671/supreme-cpvc-pipe.pdf",
+      "file": "supreme-catalogue-dealer.pdf",
+      "sha256": "b25b4ffb087d59ee1b767f6bca98e8572fbf171b4ab9ba6005988727491e3619",
+      "sourceLevel": "Dealer-hosted brand PDF",
+      "usedPdfPages": [
+        18
+      ],
+      "remoteHashMatchedOn": "2026-12-09"
+    }
+  ]
+}

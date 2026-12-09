@@ -1,3 +1,4 @@
+import { sellerForDocument, documentPos } from '@/lib/gstCompliance'
 import { useMemo } from 'react'
 import i18n from '@/i18n'
 import { dueOf, docTitleKey, isInterState } from '@/lib/invoice'
@@ -21,10 +22,11 @@ const Rule = () => <div className="my-1 border-t border-dashed border-black" />
  * A narrow receipt for a thermal printer connected to this computer (58 or 80 mm roll). Black on white, one column, no colours,
  * so any receipt printer prints it the same way. The printer itself is chosen in the browser's print window.
  */
-export function ReceiptView({ voucher: v, settings: s, width, sheet, dueNow }: Props) {
+export function ReceiptView({ voucher: v, settings: currentSettings, width, sheet, dueNow }: Props) {
+  const s = sellerForDocument(currentSettings, v)
   const lang = s.printLanguage ?? 'en'
   const t = useMemo(() => i18n.getFixedT(lang, 'invoice'), [lang])
-  const f = invoiceFieldsOf(s)
+  const f = invoiceFieldsOf(s, v)
   const taxed = v.taxApplicable
   const inter = isInterState(v, s.stateCode)
   const discount = v.totals.lineDiscount + v.totals.billDiscount
@@ -47,15 +49,20 @@ export function ReceiptView({ voucher: v, settings: s, width, sheet, dueNow }: P
       <Row l={v.number} r={formatDate(v.date)} />
       {v.partyName && <div>{v.mode === 'TAX_INVOICE' ? t('billedTo') : t('issuedTo')}: {v.partyName}</div>}
       {v.partyGstin && <div>{t('gstin')}: {v.partyGstin}</div>}
+      {f.partyAddress && v.partyAddress && <div>{v.partyAddress}</div>}
+      {taxed && f.reverseCharge && <div>{t('reverseCharge')}: {t('reverseChargeNo')}</div>}
       <Rule />
       {v.lines.map((l, i) => (
         <div key={i} className="mb-1">
           <div>{l.name}</div>
+          {f.hsn && l.hsn && <div>{t('cols.hsn')}: {l.hsn}</div>}
+          {taxed && <div>{t('cols.gst')}: {l.gstPct}% · {t('cols.taxable')}: {formatAmount(l.taxable)}</div>}
           <Row l={`  ${formatQty(l.qty)} ${l.unit} x ${formatAmount(l.rate)}${l.discPct ? ` -${l.discPct}%` : ''}`} r={formatAmount(l.total)} />
         </div>
       ))}
       <Rule />
-      <Row l={`${t('totals.gross')} (${v.totals.itemCount})`} r={formatAmount(v.totals.gross)} />
+      {v.rateTaxMode === 'INCLUSIVE' && v.taxApplicable && <div>{t('rateMode.includedNote')}</div>}
+      <Row l={`${t(v.rateTaxMode === 'INCLUSIVE' && v.taxApplicable ? 'rateMode.grossInclusive' : 'totals.gross')} (${v.totals.itemCount})`} r={formatAmount(v.totals.gross)} />
       {discount > 0 && <Row l={t('totals.discount')} r={`-${formatAmount(discount)}`} />}
       {taxed && <Row l={t('totals.taxableValue')} r={formatAmount(v.totals.taxable)} />}
       {taxed && (inter
@@ -74,7 +81,7 @@ export function ReceiptView({ voucher: v, settings: s, width, sheet, dueNow }: P
           {dueNow !== undefined && dueNow !== due && <Row l={t('totals.dueToday')} r={`₹${formatAmount(dueNow)}`} bold />}
         </>
       )}
-      {taxed && f.placeOfSupply && s.stateCode && <div>{t('placeOfSupply')}: {stateName(v.partyStateCode ?? s.stateCode)}</div>}
+      {taxed && f.placeOfSupply && s.stateCode && <div>{t('placeOfSupply')}: {stateName(documentPos(v, s.stateCode))}</div>}
       {qr && (
         <div className="mt-2 flex flex-col items-center gap-1" style={{ breakInside: 'avoid' }}>
           <div className="font-bold">{t('scanToPay', { amount: `₹${formatAmount(qrAmount)}` })}</div>

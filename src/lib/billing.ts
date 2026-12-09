@@ -1,3 +1,4 @@
+import { entryRate, type RateTaxMode } from './calc'
 import { newId } from './id'
 import { parseRupees, type Paise } from './money'
 import { roundQty } from './qty'
@@ -7,6 +8,7 @@ import { sellingUnit, stockQtyOf } from './units'
 /** One line in the billing grid. Inputs stay as strings while the user types. */
 export interface Row {
   key: string
+  lineId?: string
   item?: Item
   /** Text typed into the item cell while searching. */
   query: string
@@ -19,9 +21,12 @@ export interface Row {
   rateTouched: boolean
 }
 
-export const blankRow = (): Row => ({ key: newId(), query: '', qty: '', rate: '', disc: '', unit: '', rateTouched: false })
+export const blankRow = (): Row => {
+  const key = newId()
+  return { key, lineId: key, query: '', qty: '', rate: '', disc: '', unit: '', rateTouched: false }
+}
 
-export const defaultRate = (item: Item, basis: 'SALE' | 'COST'): Paise => (basis === 'COST' ? item.purchaseRate : item.issueRate)
+export const defaultRate = (item: Item, basis: 'SALE' | 'COST', mode: RateTaxMode = 'EXCLUSIVE', taxed = true): Paise => entryRate(basis === 'COST' ? item.purchaseRate : item.issueRate, item.gstPercent, mode, taxed)
 
 export const rupeesText = (p: Paise): string => (p / 100).toFixed(2)
 
@@ -93,8 +98,8 @@ export function billableRows(rows: Row[]): (Row & { item: Item })[] {
 }
 
 /** Re-price rows after the Sale/Cost basis changes, leaving hand-edited rates alone. */
-export function repriceRows(rows: Row[], basis: 'SALE' | 'COST'): Row[] {
-  return rows.map((r) => (r.item && !r.rateTouched ? { ...r, rate: rupeesText(defaultRate(r.item, basis)) } : r))
+export function repriceRows(rows: Row[], basis: 'SALE' | 'COST', mode: RateTaxMode = 'EXCLUSIVE', taxed = true): Row[] {
+  return rows.map((r) => (r.item && !r.rateTouched ? { ...r, rate: rupeesText(defaultRate(r.item, basis, mode, taxed)) } : r))
 }
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)

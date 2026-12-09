@@ -63,7 +63,7 @@ describe('buildPreview', () => {
     const p = buildPreview(rows, 0, m, seed, UP)
     expect(p).toHaveLength(4)
     const [a, dup, empty, total] = p
-    expect(a.action).toBe('create'); expect(a.code).toBe('ITM-1019'); expect(a.data.issueRate).toBe(5000); expect(a.data.gstPercent).toBe(18)
+    expect(a.action).toBe('create'); expect(a.code).toBe('ITM-1019'); expect(a.data.issueRate).toBe(5000); expect(a.data.gstPercent).toBeUndefined(); expect(a.gstIssue).toBe('invalid')
     const wk = a.warnings.map((w) => w.key); expect(wk).toContain('warn.stockNegative'); expect(wk).toContain('warn.gstSlab'); expect(wk).toContain('warn.expiry'); expect(wk).toContain('warn.rateFromMrp')
     expect(dup.action).toBe('skip'); expect(dup.note).toEqual({ key: 'note.mergedInto', params: { row: 2 } }); expect(a.stock).toBe(4)
     expect(empty.action).toBe('error'); expect(total.action).toBe('skip')
@@ -96,7 +96,7 @@ describe('importItems service', () => {
     const a = createMemoryAdapter(); await writeSeed(a)
     const failing = { ...a, write: async (c: string, rows: unknown[]) => { if (c === 'ledger') throw new Error('disk full'); return a.write(c, rows) } }
     const before = JSON.stringify(await a.read('items'))
-    await expect(createInventoryService(failing as never).importItems([{ kind: 'create', data: { ...(seed[0] as unknown as ItemData), code: 'ZZ-1', currentStock: 5 } }], 'x')).rejects.toThrow(/rolled back/)
+    await expect(createInventoryService(failing as never).importItems([{ kind: 'create', data: { ...(seed[0] as unknown as ItemData), code: 'ZZ-1', currentStock: 5 } }], 'x')).rejects.toMatchObject({ key: 'importRolledBack', params: { reason: 'disk full' } })
     expect(JSON.stringify(await a.read('items'))).toBe(before)
   })
 })
@@ -125,4 +125,13 @@ describe('import: also sold in', () => {
     expect(same.data.altUnits).toBeUndefined()
     expect(same.warnings.map((w) => w.key)).toContain('warn.altSame')
   })
+})
+
+describe('tax classification import review', () => {
+ it('flags contradictory and unknown categories, preserving exempt zero-rate rows', () => {
+   const rows = [['Item Name', 'Code', 'GST%', 'Tax type', 'S.Rate'], ['Bad tax', 'BAD', '18', 'EXEMPT', '100'], ['Exempt', 'EXEMPT', '0', 'EXEMPT', '100'], ['Unknown', 'UNKNOWN', '0', 'Typo', '100']]
+   const p = buildPreview(rows, 0, autoMap(rows[0]), [], { mode: 'UPSERT', stockMode: 'REPLACE' })
+   expect(p.map(r => r.action)).toEqual(['error', 'create', 'error'])
+   expect(p[1].data.taxCategory).toBe('EXEMPT')
+ })
 })

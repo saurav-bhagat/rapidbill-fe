@@ -124,5 +124,20 @@
     "paidKept": "बिल बनाते समय मिले {{paid}} अग्रिम के रूप में रखे गए"
   },
   "reverseCharge": "रिवर्स चार्ज पर टैक्स देय",
-  "reverseChargeNo": "नहीं"
+  "reverseChargeNo": "नहीं",
+  "rateMode": {
+    "label": "बिक्री दरें",
+    "exclusive": "GST अतिरिक्त",
+    "inclusive": "GST शामिल",
+    "rateInclusive": "दर (GST सहित)",
+    "rateExclusive": "दर (GST रहित)",
+    "lockHint": "आइटम जोड़ने से पहले चुनें। सहेजे गए बिल का दर प्रकार वही रहेगा।",
+    "defaultLabel": "बिक्री दर का डिफ़ॉल्ट प्रकार",
+    "defaultHint": "केवल नए बिलों के लिए। इन्वेंटरी दरें और पुराने बिल नहीं बदलेंगे।",
+    "grossInclusive": "सकल (GST सहित)",
+    "discountHint": "छूट GST सहित राशि से घटेगी। छूट के बाद GST अलग निकाला जाएगा।",
+    "includedNote": "दर और कुल में GST शामिल है; नीचे कर का विवरण है।",
+    "netInclusive": "छूट के बाद (GST सहित)"
+  },
+  "voucherNo_challan": "चालान नं."
 }

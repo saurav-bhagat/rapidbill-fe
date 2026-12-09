@@ -75,16 +75,16 @@ describe('checking every row', () => {
     expect(r!.warnings.map((w) => w.key)).toContain('warn.stateFromGstin')
   })
 
-  it('a GSTIN that is not valid is left blank with a warning, and the party is still added', () => {
+  it('an invalid GSTIN is a review error, never silently changed into an unregistered buyer', () => {
     const [r] = run([HEAD, ['Bad Gst', '', '12345', 'Kerala', '', '', '']])
-    expect(r).toMatchObject({ action: 'create', data: { gstin: '', stateCode: '32' } })
-    expect(r!.warnings.map((w) => w.key)).toContain('warn.gstin')
+    expect(r).toMatchObject({ action: 'error', data: { gstin: '12345' } })
+    expect(r!.note?.key).toBe('warn.gstin')
   })
 
-  it('a wrong check digit is kept but flagged', () => {
+  it('a wrong check digit retains the entered value for review but cannot be imported', () => {
     const [r] = run([HEAD, ['Typo Co', '', '29AABCA1234F1Z6', '', '', '', '']])
     expect(r!.data.gstin).toBe('29AABCA1234F1Z6')
-    expect(r!.warnings.map((w) => w.key)).toContain('warn.gstinCheck')
+    expect(r!.action).toBe('error'); expect(r!.note?.key).toBe('warn.gstin')
   })
 
   it('phones typed as numbers, long phones, multi-line addresses', () => {

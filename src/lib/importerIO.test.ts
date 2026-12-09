@@ -97,7 +97,7 @@ describe('xlsx specifics', () => {
     expect(p).toHaveLength(seed.length)
     expect(p.every((r) => r.action === 'update')).toBe(true)
     expect(p.every((r) => !r.stockDelta)).toBe(true) // nothing changed
-    expect(p.flatMap((r) => r.warnings)).toEqual([])
+    expect(p.flatMap((r) => r.warnings)).toEqual(seed.filter(i => i.gstPercent === 0 && !i.taxCategory).map(() => ({ key: 'warn.taxCategory' })))
   })
 
   it('reads a ".xls" that is really an HTML table (common from legacy ERP exports)', async () => {

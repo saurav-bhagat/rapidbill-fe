@@ -18,7 +18,7 @@ const sheet = (name: string) => gstSheets(report, (n) => `${n.key}:${n.count}`).
 
 describe('the GSTR-1 workbook for the accountant', () => {
   it('has the offline tool\'s sheets in its order', () => {
-    expect(gstSheets(report, () => '').map((s) => s.name)).toEqual(['b2b,sez,de', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exemp', 'hsn(b2b)', 'hsn(b2c)', 'docs', 'GSTR-3B', 'Sales register', 'Credit notes', 'Notes'])
+    expect(gstSheets(report, () => '').map((s) => s.name)).toEqual(['b2b,sez,de', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exemp', 'hsn(b2b)', 'hsn(b2c)', 'docs', 'GSTR-3B', 'Sales register', 'Credit notes', 'Review', 'Notes'])
   })
   it('writes one B2B row per rate, with rupees, the template date and place of supply formats', () => {
     expect(sheet('b2b,sez,de')[1]).toEqual(['27AAFFM7743K1ZU', 'Mehta', 'SI-2627-0001', '10-Nov-2026', 224, '27-Maharashtra', 'N', '', 'Regular B2B', '', 12, 200, 0])

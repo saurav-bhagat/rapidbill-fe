@@ -7,7 +7,7 @@
     "custom": "Custom"
   },
   "filters": {
-    "search": "Search voucher no., party, item",
+    "search": "Search bill no., party, item",
     "dateRange": "Date range",
     "fromDate": "From date",
     "toDate": "To date",
@@ -21,7 +21,7 @@
     "taxInvoice": "Tax Invoice",
     "challan": "Challan",
     "status": "Status",
-    "allStatus": "All status"
+    "allStatus": "All statuses"
   },
   "status": {
     "active": "Active",
@@ -29,7 +29,7 @@
     "returned": "Returned"
   },
   "columns": {
-    "voucher": "Voucher",
+    "voucher": "Bill / challan",
     "date": "Date",
     "party": "Party",
     "type": "Type",
@@ -39,27 +39,27 @@
     "status": "Status"
   },
   "actions": {
-    "newIssue": "New issue",
+    "newIssue": "New bill",
     "viewPrint": "View / Print",
     "edit": "Edit",
     "duplicate": "Duplicate",
-    "cancelVoucher": "Cancel voucher",
+    "cancelVoucher": "Cancel bill",
     "returnItems": "Return items"
   },
   "summary": {
-    "count_one": "{{count}} voucher",
-    "count_other": "{{count}} vouchers",
+    "count_one": "{{count}} bill",
+    "count_other": "{{count}} bills",
     "cancelled": "({{count}} cancelled)",
     "activeTotal": "Active total"
   },
-  "tableLabel": "Stock issue register",
+  "tableLabel": "Bills & challans",
   "empty": {
-    "none": "No vouchers yet. Press N to create the first one.",
-    "filtered": "No vouchers match these filters."
+    "none": "No bills yet. Press N to create the first one.",
+    "filtered": "No bills match these filters."
   },
   "hint": "↑ ↓ to move · Enter view & print · E edit · Ctrl D duplicate · C cancel · T return items · / search · N new",
   "cancel": {
-    "title": "Cancel this voucher?",
+    "title": "Cancel this bill?",
     "summary": "for {{party}}, ₹{{amount}}.",
     "body_one": "The {{count}} item goes back into stock. The record stays in the register, marked Cancelled.",
     "body_other": "The {{count}} items go back into stock. The record stays in the register, marked Cancelled.",
@@ -71,7 +71,7 @@
     "paidKeep": "Keep it as an advance for {{party}} (their balance goes down)"
   },
   "toast": {
-    "cancelledNoEdit": "Cancelled vouchers cannot be edited. Duplicate it instead.",
+    "cancelledNoEdit": "Cancelled bills cannot be edited. Duplicate it instead.",
     "alreadyCancelled": "{{number}} is already cancelled.",
     "cancelled": "Cancelled {{number}}. Stock restored.",
     "cancelFailed": "Could not cancel",
@@ -81,11 +81,11 @@
   "returns": {
     "title": "Return items: {{number}}",
     "intro": "Bill to {{party}} on {{date}} for {{amount}}. Type how many of each came back.",
-    "nothingLeft": "Everything on this bill has already come back.",
+    "nothingLeft": "All items on this bill have been returned.",
     "item": "Item",
     "sold": "Sold",
     "left": "Can return",
-    "back": "Came back",
+    "back": "Returned qty",
     "backFor": "How many {{name}} came back",
     "all": "Everything that is left",
     "date": "Return date",
@@ -93,10 +93,10 @@
     "reasonPlaceholder": "Damaged, wrong item, not needed…",
     "settle": "Money",
     "settleShort": {
-      "ADJUST": "Off the balance",
-      "CASH": "Cash back",
-      "UPI": "UPI back",
-      "BANK": "Bank back"
+      "ADJUST": "Adjust balance",
+      "CASH": "Cash refund",
+      "UPI": "UPI refund",
+      "BANK": "Bank refund"
     },
     "settleHint": {
       "ADJUST": "Taken off what the party owes. If it is more than they owe, it stays as an advance.",
@@ -123,6 +123,6 @@
     "cancelled": "Return {{number}} cancelled",
     "printTitle": "Credit note {{number}}",
     "waitingNote": "Saved on this device. The credit note number is given when it reaches the server; print after that for the final copy.",
-    "creditRefundWarn": "This bill is on credit. Paying money back leaves the whole bill on their balance, so they would get money back and still owe it. Usually choose Off the balance."
+    "creditRefundWarn": "This bill is on credit. A refund does not reduce what the party owes. Usually choose Adjust balance."
   }
 }

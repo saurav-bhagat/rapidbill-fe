@@ -11,7 +11,7 @@
   "state": "State",
   "billedTo": "Billed to",
   "issuedTo": "Issued to",
-  "voucherNo": "Voucher no.",
+  "voucherNo": "Bill no.",
   "date": "Date",
   "placeOfSupply": "Place of supply",
   "payment": "Payment",
@@ -124,5 +124,20 @@
     "paidKept": "{{paid}} paid when the bill was made kept as an advance"
   },
   "reverseCharge": "Tax payable on reverse charge",
-  "reverseChargeNo": "No"
+  "reverseChargeNo": "No",
+  "rateMode": {
+    "label": "Selling rates",
+    "exclusive": "GST extra",
+    "inclusive": "GST included",
+    "rateInclusive": "Rate (incl. GST)",
+    "rateExclusive": "Rate (excl. GST)",
+    "lockHint": "Choose before adding items. Saved bills keep their rate mode.",
+    "defaultLabel": "GST in selling price",
+    "defaultHint": "For new bills only. Inventory prices and old bills stay unchanged.",
+    "grossInclusive": "Gross (incl. GST)",
+    "discountHint": "Discount applies before GST is worked out. The final amount includes GST.",
+    "includedNote": "GST is included in rates and totals; the tax below is a breakdown.",
+    "netInclusive": "After discounts (incl. GST)"
+  },
+  "voucherNo_challan": "Challan no."
 }

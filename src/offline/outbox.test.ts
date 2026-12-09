@@ -50,6 +50,54 @@ async function setup(opts: { numbering?: Record<string, number> } = {}) {
 }
 
 describe('saving a bill on this device', () => {
+  it('keeps the original seller in the queue and retains the bill when sync requires identity review', async () => {
+    const t = await setup()
+    await t.m.putMany('settings', [{ ...settings, companyName: 'Original Shop', bankName: 'Original Bank' }])
+    const input = bill([['a', 1]])
+    const v = await t.saveLocally(t.m, t.owner, input)
+    await t.m.putMany('settings', [{ ...settings, companyName: 'Changed Shop', bankName: 'Changed Bank' }])
+    const edited = await t.editWaiting(t.m, t.owner, v.id, { ...input, remarks: 'Still offline' })
+    expect(edited!.sellerSnapshot).toEqual(v.sellerSnapshot)
+    expect((await t.listOutbox(t.m))[0].payload).toMatchObject({ sellerSnapshot: v.sellerSnapshot })
+    handler = () => new t.AppError('billSellerChanged')
+    await t.flushOutbox(t.m)
+    expect((await t.listOutbox(t.m))[0]).toMatchObject({ status: 'failed', error: { key: 'billSellerChanged' }, payload: { sellerSnapshot: v.sellerSnapshot } })
+    expect((await t.m.all<Voucher>('vouchers')).find(b => b.id === v.id)?.sellerSnapshot).toEqual(v.sellerSnapshot)
+  })
+
+  it('preserves repeated-item identities and tax snapshots over consecutive offline edits and retries', async () => {
+    const t = await setup()
+    await t.m.putMany('items', [item('a', { gstPercent: 5 })])
+    const original = bill([['a', 1]])
+    const v = await t.saveLocally(t.m, t.owner, original)
+    expect(v.lines[0].lineId).toBe('legacy:0')
+    await t.m.putMany('items', [item('a', { gstPercent: 18, currentStock: 9 })])
+    const first = { ...original.lines[0], lineId: 'legacy:0' }
+    const second = { ...first, lineId: 'new-second' }
+    const expanded = await t.editWaiting(t.m, t.owner, v.id, { ...original, lines: [first, second] })
+    expect(expanded!.lines.map(l => l.gstPct)).toEqual([5, 18])
+    const reordered = await t.editWaiting(t.m, t.owner, v.id, { ...original, lines: [second, first] })
+    expect(reordered!.lines.map(l => l.gstPct)).toEqual([18, 5])
+    // The server already accepted the pre-reorder bill, but its reply was lost.
+    // Rates/quantities are identical: only the identities tell the sender to PUT the reorder.
+    handler = (path, o) => path === '/vouchers' ? expanded : o.method === 'PUT' ? reordered : emptyFeed
+    await t.flushOutbox(t.m)
+    expect(sent.some(s => s.path === `/vouchers/${v.id}` && (s.body?.lines as { lineId: string }[])?.[0]?.lineId === 'new-second')).toBe(true)
+  })
+
+  it('materializes old line positions before deleting a row and editing offline again', async () => {
+    const t = await setup()
+    const original = bill([['a', 1], ['a', 1]])
+    const v = await t.saveLocally(t.m, t.owner, original)
+    await t.m.putMany('vouchers', [{ ...v, lines: v.lines.map(({ lineId: _id, ...line }) => line) }])
+    const input = { ...original, lines: [{ ...original.lines[1], lineId: 'legacy:1' }] }
+    const edit = await t.editWaiting(t.m, t.owner, v.id, input)
+    const again = await t.editWaiting(t.m, t.owner, v.id, { ...input, remarks: 'Again' })
+    expect(again!.lines).toEqual(edit!.lines)
+    expect(again!.lines[0].lineId).toBe('legacy:1')
+    expect((await t.listOutbox(t.m))[0]).toMatchObject({ payload: { lines: [{ lineId: 'legacy:1' }] } })
+  })
+
   it('takes the number on from the highest the server told us about, even with no recent bills', async () => {
     const t = await setup({ numbering: { 'SI-2627': 41 } })
     const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]]))
@@ -95,6 +143,36 @@ describe('saving a bill on this device', () => {
 })
 
 describe('sending waiting bills', () => {
+  it.each([undefined, 1, 2] as const)('sends calculation version %s unchanged and reconciles its response without a second write', async (calcVersion) => {
+    const t = await setup()
+    const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]], { calcVersion, partyId: 'p1', payment: 'CREDIT' }))
+    const before = { item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1') }
+    handler = () => ({ ...v, calcVersion: calcVersion ?? 1 })
+    expect(await t.flushOutbox(t.m)).toMatchObject({ sent: 1 })
+    expect(sent.filter(s => s.path === '/vouchers')[0].body?.calcVersion).toBe(calcVersion)
+    expect(sent.filter(s => s.path === `/vouchers/${v.id}`)).toHaveLength(0)
+    expect({ item: await t.m.get('items', 'a'), party: await t.m.get('parties', 'p1') }).toEqual(before)
+  })
+
+  it('keeps a bill waiting when the server has a different calculation version instead of silently dropping it', async () => {
+    const t = await setup()
+    const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]], { calcVersion: 2 }))
+    handler = path => path === `/vouchers/${v.id}` ? new t.AppError('calculationVersionRequired') : { ...v, calcVersion: 1 }
+    expect(await t.flushOutbox(t.m)).toMatchObject({ sent: 0 })
+    expect((await t.listOutbox(t.m))[0]).toMatchObject({ status: 'failed', payload: { calcVersion: 2 }, error: { key: 'calculationVersionRequired' } })
+    expect((await t.m.get<Voucher>('vouchers', v.id))?.totals).toEqual(v.totals)
+  })
+
+  it.each(['INCLUSIVE', undefined] as const)('reconciles price mode on retry without treating legacy extra as a change: %s', async (rateTaxMode) => {
+    const t = await setup()
+    const v = await t.saveLocally(t.m, t.owner, bill([['a', 1]], { rateTaxMode }))
+    handler = () => ({ ...v, rateTaxMode: undefined })
+    expect(await t.flushOutbox(t.m)).toMatchObject({ sent: 1 })
+    const edits = sent.filter(s => s.path === `/vouchers/${v.id}`)
+    expect(edits).toHaveLength(rateTaxMode === 'INCLUSIVE' ? 1 : 0)
+    if (rateTaxMode) expect(edits[0].body).toMatchObject({ rateTaxMode })
+  })
+
   it('two simultaneous recovery attempts send a parked bill once without applying its stock or balance effects again', async () => {
     const t = await setup()
     const v = await t.saveLocally(t.m, t.owner, bill([['a', 2]], { partyId: 'p1', payment: 'CREDIT' }))

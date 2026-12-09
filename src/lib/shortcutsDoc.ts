@@ -18,9 +18,9 @@ export function renderShortcutsMd(): string {
 
 Press \`?\` anywhere in the app for this list. **Ctrl** on Windows/Linux is **⌘ Cmd** on Mac. Every action also works with the mouse.
 
-## The fast path: issuing stock without touching the mouse
+## The fast path: billing without touching the mouse
 
-1. \`Alt+K\` opens a new Stock Issue. The voucher number and today's date are already filled in.
+1. \`Alt+K\` opens a new bill. The bill number and today's date are already filled in.
 2. The cursor is on **Party**. Type to search, \`Enter\` to pick (or just \`Enter\` for cash / counter).
 3. Type part of an item name, code or batch, \`↑ ↓\` to choose, \`Enter\`.
 4. Type **Qty**, \`Enter\`. Check **Rate**, \`Enter\`. Type **Disc %**, \`Enter\`. The row is committed and the cursor drops to the next row.
@@ -41,8 +41,8 @@ ${tables}
 
 Browsers reserve a few keys for themselves.
 
-- **\`Ctrl+W\` cannot be relied on.** Chrome, Edge, Firefox and Safari close the tab before the page sees the key. RapidBill listens for it anyway, but use \`Ctrl+S\` or \`F10\` to save and print. If the tab does close on an unsaved voucher the browser asks before leaving.
-- \`Ctrl+D\` (Duplicate in the Register) normally bookmarks the page. RapidBill overrides it there; if your browser still shows the bookmark bar, use the **Duplicate** button.
+- **\`Ctrl+W\` cannot be relied on.** Chrome, Edge, Firefox and Safari close the tab before the page sees the key. RapidBill listens for it anyway, but use \`Ctrl+S\` or \`F10\` to save and print. If the tab does close on an unsaved bill the browser asks before leaving.
+- \`Ctrl+D\` (Duplicate in Bills & challans) normally bookmarks the page. RapidBill overrides it there; if your browser still shows the bookmark bar, use the **Duplicate** button.
 - \`Ctrl+P\` is overridden in the invoice preview so it prints the invoice, not the app.
 - Function keys can be captured by the OS on some laptops (brightness, volume). Hold **Fn** or change the keyboard setting if \`F2\`, \`F4\` or \`F10\` seem to do nothing.
 `

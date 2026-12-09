@@ -1,13 +1,15 @@
+import { taxCategoryOf, type TaxCategory } from './gstCompliance'
 import { ITEM_TEXT_LIMITS, textLimitErrors } from './inputLimits'
 import type { TFunction } from 'i18next'
 import { parseRupees, toRupees } from './money'
 import { roundQty } from './qty'
 import { snapPer } from './units'
-import { DEFAULT_GST, GST_SLABS, MAX_ALT_UNITS, UNITS, type AltUnit, type Item, type Meta, type Unit } from '@/services/types'
+import { GST_SLABS, MAX_ALT_UNITS, UNITS, type AltUnit, type Item, type Meta, type Unit } from '@/services/types'
 
 export type ItemData = Omit<Item, keyof Meta>
 export type ItemDraft = Record<'name' | 'code' | 'category' | 'hsn' | 'unit' | 'batchNo' | 'expiry' | 'mrp' | 'purchaseRate' | 'issueRate' | 'gstPercent' | 'currentStock' | 'lowStockThreshold', string> & {
   /** Other units it is also sold in: `per` of them make 1 of `unit` (typed as text while editing). */
+  taxCategory?: string
   altUnits: { unit: string; per: string }[]
 }
 /** Translatable message: `key` lives in the `inventory` namespace (or `import` for importer messages). */
@@ -31,19 +33,19 @@ export function formatExpiryInput(raw: string): string {
 
 export const emptyDraft = (code: string): ItemDraft => ({
   name: '', code, category: '', hsn: '', unit: 'PCS', batchNo: '', expiry: '', mrp: '', purchaseRate: '', issueRate: '',
-  gstPercent: String(DEFAULT_GST), currentStock: '', lowStockThreshold: '10', altUnits: [],
+  taxCategory: '', gstPercent: '', currentStock: '', lowStockThreshold: '10', altUnits: [],
 })
 
 export const draftFromItem = (i: Item): ItemDraft => ({
   name: i.name, code: i.code, category: i.category, hsn: i.hsn, unit: i.unit, batchNo: i.batchNo, expiry: i.expiry,
   mrp: String(toRupees(i.mrp)), purchaseRate: String(toRupees(i.purchaseRate)), issueRate: String(toRupees(i.issueRate)),
-  gstPercent: String(i.gstPercent), currentStock: String(i.currentStock), lowStockThreshold: String(i.lowStockThreshold),
+  taxCategory: taxCategoryOf(i.gstPercent, i.taxCategory) ?? '', gstPercent: String(i.gstPercent), currentStock: String(i.currentStock), lowStockThreshold: String(i.lowStockThreshold),
   altUnits: (i.altUnits ?? []).map((a) => ({ unit: a.unit, per: String(a.per) })),
 })
 
 export interface ItemValidation { errors: ItemErrors; warnings: Msg[]; value?: ItemData }
 
-export function validateItemDraft(d: ItemDraft, takenCodes: string[]): ItemValidation {
+export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTaxCategory = false): ItemValidation {
   const errors: ItemErrors = {}
   const warnings: Msg[] = []
   for (const [key, max] of Object.entries(textLimitErrors({ ...d, code: d.code.trim().toUpperCase() }, ITEM_TEXT_LIMITS))) errors[key as keyof typeof ITEM_TEXT_LIMITS] = { key: 'form.err.tooLong', params: { max } }
@@ -67,7 +69,9 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[]): ItemValid
   const issueRate = money('issueRate', true)
 
   const gst = Number(d.gstPercent)
-  if (!(GST_SLABS as readonly number[]).includes(gst)) errors.gstPercent = { key: 'form.err.gst' }
+  if (!d.gstPercent.trim() || !(GST_SLABS as readonly number[]).includes(gst)) errors.gstPercent = { key: 'form.err.gst' }
+
+  if (requireTaxCategory && gst === 0 && !['NIL_RATED', 'EXEMPT', 'NON_GST'].includes(d.taxCategory ?? '')) errors.taxCategory = { key: 'form.err.taxCategory' }
 
   const stock = d.currentStock.trim() === '' ? 0 : Number(d.currentStock)
   if (!Number.isFinite(stock) || stock < 0) errors.currentStock = { key: 'form.err.zeroOrMore' }
@@ -94,7 +98,7 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[]): ItemValid
     errors, warnings,
     value: {
       name, code, category: d.category.trim(), hsn: d.hsn, unit: (UNITS.includes(d.unit as Unit) ? d.unit : 'PCS') as Unit,
-      batchNo: d.batchNo.trim(), expiry: d.expiry, mrp, purchaseRate, issueRate, gstPercent: gst,
+      batchNo: d.batchNo.trim(), expiry: d.expiry, mrp, purchaseRate, issueRate, gstPercent: gst, taxCategory: taxCategoryOf(gst, d.taxCategory as TaxCategory),
       currentStock: roundQty(stock), lowStockThreshold: low, altUnits,
     },
   }

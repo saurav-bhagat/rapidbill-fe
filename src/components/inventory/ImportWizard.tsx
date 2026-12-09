@@ -5,7 +5,8 @@ import { msgText } from '@/lib/itemForm'
 import { useLicense } from '@/license/store'
 import { ImportSources } from '@/onboarding/ImportSources'
 import { ImportRowReview } from '@/onboarding/ImportRowReview'
-import { applyImportCorrections, type ImportCorrection } from '@/onboarding/importReview'
+import { applyImportCorrections, importGstReview, type ImportCorrection } from '@/onboarding/importReview'
+import { newItemGst } from '@/lib/gstDefaults'
 import { LoadFailed } from '../ui/LoadFailed'
 import { Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
 import { autoMap, buildPreview, detectHeaderRow, FIELDS, joinSubHeader, SAMPLE_CSV, type FieldKey, type ImportOptions, type Msg, type ItemData, type Mapping, type PreviewRow, type Sheet } from '@/lib/importer'
@@ -14,7 +15,7 @@ import { download } from '@/lib/download'
 import { formatAmount, formatQty } from '@/lib/format'
 import { useHotkey } from '@/lib/hotkeys'
 import { useAsync } from '@/lib/useAsync'
-import { services, type Item } from '@/services'
+import { services, GST_SLABS, type Item } from '@/services'
 import type { ImportOp } from '@/services/inventory'
 import { toast } from '@/store/toast'
 import { Badge } from '../ui/Badge'
@@ -35,7 +36,7 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
   const ts = useTranslation('onboarding').t
   const canWrite = useLicense()?.canWrite ?? true
   const m = (x: Msg) => msgText(t, x, 'import')
-  const { data: settings, error: settingsError, reload: reloadSettings } = useAsync(() => services.settings.get())
+  const { data: settings, error: settingsError, loading: settingsLoading, reload: reloadSettings } = useAsync(() => services.settings.get())
   const [step, setStep] = useState<Step>('upload')
   const [fileName, setFileName] = useState('')
   const [sheets, setSheets] = useState<Sheet[]>([])
@@ -43,6 +44,9 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
   const [headerRow, setHeaderRow] = useState(0)
   const [map, setMap] = useState<Mapping>(() => autoMap([]))
   const [opts, setOpts] = useState<ImportOptions>({ mode: 'UPSERT', stockMode: 'REPLACE' })
+  const [missingGst, setMissingGst] = useState<string | undefined>()
+  const [rememberGst, setRememberGst] = useState(false)
+  const chosenGst = missingGst ?? newItemGst(settings)
   const [filter, setFilter] = useState<Filter>('all')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,8 +59,8 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (open) { setCorrections({}); setAcknowledged(false); setSelected(undefined); setStep('upload'); setSheets([]); setFileName(''); setError(''); setFilter('all'); setOpts({ mode: 'UPSERT', stockMode: 'REPLACE' }) }
-  }, [open])
+    if (open) { reloadSettings(); setMissingGst(undefined); setRememberGst(false); setCorrections({}); setAcknowledged(false); setSelected(undefined); setStep('upload'); setSheets([]); setFileName(''); setError(''); setFilter('all'); setOpts({ mode: 'UPSERT', stockMode: 'REPLACE' }) }
+  }, [open, reloadSettings])
 
   useEffect(() => { setCorrections({}); setAcknowledged(false); setSelected(undefined) }, [sheets, sheetIdx, headerRow, map, opts.mode, settings?.gstEnabled])
 
@@ -76,12 +80,12 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
     try {
       // Tally writes "Closing Balance" over "Quantity | Rate | Value": join it into one header row
       const list = (await readWorkbook(file)).map((sh) => ({ ...sh, rows: joinSubHeader(sh.rows) }))
-      setSheets(list); setFileName(file.name); useSheet(list, 0); setStep('map')
+      setMissingGst(undefined); setRememberGst(false); setSheets(list); setFileName(file.name); useSheet(list, 0); setStep('map')
     } catch (e) { setError(errorText(t, e, t('readFailed'))) }
     finally { busyRef.current = false; setBusy(false) }
   }
 
-  const basePreview = useMemo(() => (step === 'preview' && settings ? buildPreview(rows, headerRow, map, items, { ...opts, gstEnabled: settings.gstEnabled }) : []), [step, rows, headerRow, map, items, opts, settings])
+  const basePreview = useMemo(() => (step === 'preview' && settings ? buildPreview(rows, headerRow, map, items, { ...opts, gstEnabled: settings.gstEnabled, missingGstPercent: chosenGst === '' ? null : Number(chosenGst) }) : []), [step, rows, headerRow, map, items, opts, settings, chosenGst])
   const preview = useMemo(() => applyImportCorrections(basePreview, corrections, settings?.gstEnabled !== false), [basePreview, corrections, settings?.gstEnabled])
   useEffect(() => { setAcknowledged(false) }, [basePreview, corrections])
   const counts = useMemo(() => ({
@@ -90,12 +94,14 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
     warn: preview.filter((r) => r.warnings.length > 0 && (r.action === 'create' || r.action === 'update')).length,
   }), [preview])
   const shown = useMemo(() => preview.filter((r) => filter === 'all' || (filter === 'warn' ? r.warnings.length > 0 && (r.action === 'create' || r.action === 'update') : r.action === filter)), [preview, filter])
+  const gstReview = importGstReview(preview)
+  const missingGstCount = importGstReview(basePreview).missing
   const actionable = counts.create + counts.update
 
   useEffect(() => { if (step === 'preview' && filter === 'warn' && counts.warn === 0) setFilter(counts.error ? 'error' : 'all') }, [step, filter, counts.warn, counts.error])
   const selectedRow = preview.find((r) => String(r.line) === selected) ?? shown[0]
   const needsAcknowledgement = counts.warn > 0 || counts.update > 0 || counts.skip > 0 || counts.error > 0
-  const canImport = !reviewDirty && canWrite && actionable > 0 && !!settings && !busy && (!needsAcknowledgement || acknowledged)
+  const canImport = !settingsLoading && gstReview.unresolved === 0 && !reviewDirty && canWrite && actionable > 0 && !!settings && !busy && (!needsAcknowledgement || acknowledged)
   const close = () => { if (!busyRef.current) onClose() }
 
   const nextDisabled = step === 'upload' || (step === 'map' && map.name < 0)
@@ -108,13 +114,17 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
     busyRef.current = true
     setBusy(true)
     try {
+      // Save the optional preference before importing: a settings failure must not invite a repeated stock import.
+      if (rememberGst && missingGstCount > 0 && chosenGst !== '' && settings?.gstEnabled) {
+        await services.settings.save({ defaultGstPercent: Number(chosenGst) })
+      }
       const res = await services.inventory.importItems(ops, fileName)
       toast.success(t('done', { created: res.created, updated: res.updated }))
       onDone(res)
     } catch (e) { toast.error(errorText(t, e, t('failed'))) }
     finally { busyRef.current = false; setBusy(false) }
   }
-  const next = () => { if (busyRef.current) return; if (step === 'map' && map.name >= 0 && settings) { setFilter('warn'); setStep('preview') } else if (step === 'preview' && canImport) void doImport() }
+  const next = () => { if (busyRef.current) return; if (step === 'map' && map.name >= 0 && settings && !settingsLoading) { setFilter('warn'); setStep('preview') } else if (step === 'preview' && canImport) void doImport() }
   useHotkey('mod+enter', next, { scope: 'modal', enabled: open })
 
   const samples = (col: number) => rows.slice(headerRow + 1, headerRow + 40).map((r) => cellText(r[col])).filter(Boolean).slice(0, 3).join(' · ')
@@ -147,7 +157,7 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
           </ol>
           {step !== 'upload' && <Button disabled={busy || reviewDirty} onClick={() => setStep(step === 'preview' ? 'map' : 'upload')}>{t('back')}</Button>}
           <Button disabled={busy} onClick={close}>{t('cancel')}</Button>
-          {step === 'map' && <Button variant="primary" hotkey="mod+enter" disabled={nextDisabled || !settings || busy} onClick={next}>{t('reviewRows')}</Button>}
+          {step === 'map' && <Button variant="primary" hotkey="mod+enter" disabled={nextDisabled || !settings || settingsLoading || busy} onClick={next}>{t('reviewRows')}</Button>}
           {step === 'preview' && <Button variant="primary" hotkey="mod+enter" disabled={!canImport} onClick={next}>{busy ? t('importing') : t('importBtn', { count: actionable })}</Button>}
         </>
       }
@@ -225,6 +235,15 @@ export function ImportWizard({ open, items, onClose, onDone }: Props) {
               </div>
             )}
           </fieldset>
+          {settings?.gstEnabled && missingGstCount > 0 && <fieldset disabled={reviewDirty} className="space-y-2 rounded-lg border border-line bg-primary-soft p-3">
+            <label className="block text-sm font-medium text-heading" htmlFor="import-missing-gst">{t('gstChoice.title', { count: missingGstCount })}</label>
+            <p className="text-sm text-ink-600">{t('gstChoice.hint')}</p>
+            <Select id="import-missing-gst" value={chosenGst} onChange={(e) => { setMissingGst(e.target.value); setRememberGst(false) }} className="sm:!w-64">
+              <option value="">{t('gstChoice.choose')}</option>{GST_SLABS.map((g) => <option key={g} value={g}>{g}%</option>)}
+            </Select>
+            {chosenGst !== '' && <label className="flex items-start gap-2 text-sm text-ink-600"><input type="checkbox" className="mt-1 accent-primary" checked={rememberGst} onChange={(e) => setRememberGst(e.target.checked)} />{t('gstChoice.remember')}</label>}
+          </fieldset>}
+          {gstReview.unresolved > 0 && <p role="alert" className="text-sm text-danger">{t('gstChoice.unresolved', { count: gstReview.unresolved })}</p>}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {([['all', t('filterAll', { n: preview.length })], ['create', t('filterCreate', { n: counts.create })], ['update', t('filterUpdate', { n: counts.update })], ['skip', t('filterSkip', { n: counts.skip })], ['error', t('filterError', { n: counts.error })], ['warn', t('filterWarn', { n: counts.warn })]] as [Filter, string][]).map(([k, label]) => (
               <button key={k} disabled={reviewDirty} onClick={() => { setFilter(k); setSelected(undefined) }} aria-pressed={filter === k} className={`h-9 rounded border px-2.5 disabled:opacity-50 ${filter === k ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line bg-surface text-ink-600 hover:bg-sunken'}`}>{label}</button>

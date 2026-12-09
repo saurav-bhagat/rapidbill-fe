@@ -168,7 +168,7 @@ export function buildPartyPreview(rows: Cell[][], headerRow: number, map: PartyM
     const gstin = text(get(r, 'gstin')).toUpperCase().replace(/\s/g, '')
     if (gstin) {
       const g = checkGstin(gstin)
-      if (g.errorKey) warnings.push({ key: 'warn.gstin', params: { value: gstin } })
+      if (g.errorKey) { out.push({ ...base, action: 'error', note: { key: 'warn.gstin', params: { value: gstin } }, data: { ...data, gstin } }); return }
       else { data.gstin = gstin; gstState = g.stateCode; if (g.warningKey) warnings.push({ key: 'warn.gstinCheck', params: { value: gstin } }) }
     }
     const fileState = map.state >= 0 ? parseState(get(r, 'state')) : undefined
@@ -223,7 +223,7 @@ export function buildPartyPreview(rows: Cell[][], headerRow: number, map: PartyM
 
 export const SAMPLE_PARTIES_CSV = [
   'Party Name,Type,GSTIN,State,Mobile,Address,Opening Balance',
-  'Sharma Medical Stores,Customer,29AABCS1234F1Z5,Karnataka,98450 11273,"12 Market Road, Jayanagar, Bengaluru 560011",12500 Dr',
+  'Sharma Medical Stores,Customer,29AABCS1234F1ZN,Karnataka,98450 11273,"12 Market Road, Jayanagar, Bengaluru 560011",12500 Dr',
   'Mehta Distributors,Customer,27AAFFM7743K1ZU,Maharashtra,022 2342 1199,"Shop 5, Crawford Market, Mumbai",0',
   'Hyderabad Branch,Branch,,Telangana,040 2315 7790,Plot 18 Kukatpally,0',
   'Godown Department,Department,,Karnataka,,Rear godown,0',
