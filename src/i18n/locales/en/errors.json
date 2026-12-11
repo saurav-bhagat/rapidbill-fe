@@ -119,5 +119,6 @@
   "rateModeInvalid": "Invalid selling rate mode.",
   "calculationVersionRequired": "Reopen this bill in the latest version of RapidBill before editing.",
   "billSellerChanged": "Business details changed after this offline bill was made. Review the saved bill before syncing.",
-  "taxCategoryRate": "Tax type does not match the GST rate."
+  "taxCategoryRate": "Tax type does not match the GST rate.",
+  "itemGstChanged": "This item’s GST rate has changed. Reload it and choose a rate."
 }

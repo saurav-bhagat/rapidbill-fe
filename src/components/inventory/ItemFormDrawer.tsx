@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { errorText } from '@/lib/errors'
 import { useHotkey } from '@/lib/hotkeys'
 import { enterAsTab, focusFirstError } from '@/lib/formNav'
-import { draftFromItem, emptyDraft, formatExpiryInput, msgText, nextItemCode, validateItemDraft, type ItemDraft, type ItemErrors } from '@/lib/itemForm'
+import { draftFromItem, emptyDraft, formatExpiryInput, itemGstRates, msgText, nextItemCode, validateItemDraft, type ItemDraft, type ItemErrors } from '@/lib/itemForm'
 import { newItemGst } from '@/lib/gstDefaults'
 import { parseRupees } from '@/lib/money'
-import { services, GST_SLABS, UNITS, type Item } from '@/services'
+import { services, UNITS, type Item } from '@/services'
 import { isWaiting } from '@/lib/saved'
 import { useAsync } from '@/lib/useAsync'
 import { toast } from '@/store/toast'
@@ -66,7 +66,7 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
     if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }))
   }
 
-  const { warnings } = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn)
+  const { warnings } = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn, item)
   const issue = parseRupees(draft.issueRate)
   const cost = parseRupees(draft.purchaseRate)
   const margin = issue && cost && issue > 0 ? ((issue - cost) / issue) * 100 : null
@@ -74,7 +74,7 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
   const submit = async (e?: FormEvent) => {
     e?.preventDefault()
     if (saving || !settings || settingsLoading) return
-    const res = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn)
+    const res = validateItemDraft(draft, codes.filter((c) => c !== item?.code), gstOn, item)
     setErrors(res.errors)
     if (!res.value) {
       if (compact && Object.keys(res.errors).some((k) => !['name', 'issueRate', 'gstPercent', 'currentStock'].includes(k))) { setDetails(true); requestAnimationFrame(() => focusFirstError(formRef.current, Object.keys(res.errors))) }
@@ -152,7 +152,7 @@ export function ItemFormDrawer({ open, simple = false, item, initialName, existi
           <Input name="issueRate" value={draft.issueRate} onChange={set('issueRate')} inputMode="decimal" className="num" />
         </Field>
         {gstOn && <Field label={t('form.gst')} error={err('gstPercent')}>
-          <Select name="gstPercent" value={draft.gstPercent} onChange={set('gstPercent')}><option value="">{t('form.gstSelect')}</option>{GST_SLABS.map((g) => <option key={g} value={g}>{g}%</option>)}</Select>
+          <Select name="gstPercent" value={draft.gstPercent} onChange={set('gstPercent')}><option value="">{t('form.gstSelect')}</option>{itemGstRates(item).map((g) => <option key={g} value={g}>{g}%</option>)}</Select>
         </Field>}
         {gstOn && draft.gstPercent === '0' && <Field label={t('form.taxCategory')} error={err('taxCategory')}>
           <Select name="taxCategory" value={draft.taxCategory ?? ''} onChange={set('taxCategory')}><option value="">{t('form.taxCategorySelect')}</option>{['NIL_RATED', 'EXEMPT', 'NON_GST'].map(k => <option key={k} value={k}>{t(`form.taxCategories.${k}`)}</option>)}</Select>

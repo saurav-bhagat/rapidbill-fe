@@ -332,6 +332,13 @@ export function buildPreview(rows: Cell[][], headerRow: number, map: Mapping, ex
     // ---- match against existing items and earlier rows of this file
     const nb = `${name.toLowerCase()}|${base.batch.toLowerCase()}`
     const hit = (code && byCode.get(code.toLowerCase())) || byNameBatch.get(nb)
+    // A round-trip file may repeat a legacy rate already saved on this exact item.
+    const suppliedGst = typeof g0 === 'number' && g0 > 0 && g0 < 1 ? Math.round(g0 * 100) : g0
+    if (hit && [12, 28].includes(hit.gstPercent) && suppliedGst === hit.gstPercent) {
+      data.gstPercent = hit.gstPercent
+      base.gstIssue = undefined
+      for (let i = warnings.length - 1; i >= 0; i--) if (warnings[i]?.key === 'warn.gstSlab') warnings.splice(i, 1)
+    }
     if (data.altUnits?.[0] && data.altUnits[0].unit === (data.unit ?? (hit ? hit.unit : 'PCS'))) { warnings.push({ key: 'warn.altSame', params: { value: data.altUnits[0].unit } }); delete data.altUnits }
     const claimKey = hit ? hit.id : (code && createdKeys.get(code.toLowerCase())) || createdKeys.get(nb)
 

@@ -77,7 +77,8 @@
       "altSame": "{{unit}} is already used for this item",
       "altPer": "Enter how many {{unit}} make one of the item's own unit",
       "tooLong": "Use at most {{max}} characters.",
-      "taxCategory": "Choose the 0% tax type."
+      "taxCategory": "Choose the 0% tax type.",
+      "tooLarge": "Enter {{max}} or less."
     },
     "warn": {
       "aboveMrp": "Selling price is higher than MRP.",

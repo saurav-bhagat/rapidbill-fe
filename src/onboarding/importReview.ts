@@ -29,10 +29,18 @@ export function applyImportCorrections(rows: PreviewRow[], corrections: Record<n
     if (patch.gstPercent !== undefined && patch.issueRate === undefined && row.inclusiveIssueRate !== undefined) {
       patch.issueRate = Math.round(row.inclusiveIssueRate * 100 / (100 + patch.gstPercent))
     }
-    return { ...row, ...(patch.gstPercent !== undefined && { gstIssue: undefined }), data: { ...row.data, ...patch }, warnings: row.warnings.filter((w) => !(
+    const data = { ...row.data, ...patch }
+    if (patch.gstPercent !== undefined) {
+      if (patch.gstPercent > 0) data.taxCategory = 'TAXABLE'
+      else if (data.taxCategory === 'TAXABLE') data.taxCategory = 'UNCLASSIFIED'
+    }
+    const warnings = row.warnings.filter((w) => !(
+      (patch.gstPercent !== undefined && w.key === 'warn.taxCategory') ||
       (patch.issueRate !== undefined && ['warn.rateZero', 'warn.rateFromMrp'].includes(w.key)) ||
       (patch.gstPercent !== undefined && (['warn.gstMissing', 'warn.gstDefault', 'warn.gstSlab'].includes(w.key) || (w.key === 'warn.notNumber' && w.params?.label === 'gstPercent')))
-    )) }
+    ))
+    if (patch.gstPercent === 0 && !['NIL_RATED', 'EXEMPT', 'NON_GST'].includes(data.taxCategory ?? '')) warnings.push({ key: 'warn.taxCategory' })
+    return { ...row, ...(patch.gstPercent !== undefined && { gstIssue: undefined }), data, warnings }
   })
 }
 

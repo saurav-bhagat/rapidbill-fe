@@ -17,8 +17,9 @@ export function documentPos(doc: { placeOfSupply?: string; partyStateCode: strin
 export type TaxCategory = 'UNCLASSIFIED' | 'TAXABLE' | 'NIL_RATED' | 'EXEMPT' | 'NON_GST'
 export const TAX_CATEGORIES = ['UNCLASSIFIED', 'TAXABLE', 'NIL_RATED', 'EXEMPT', 'NON_GST'] as const
 /** Missing zero-rate classification stays unknown, rather than guessing an exemption. */
-export function taxCategoryOf(rate: number, category?: TaxCategory): TaxCategory | undefined {
-  return rate > 0 ? 'TAXABLE' : category === 'TAXABLE' || category === 'UNCLASSIFIED' ? undefined : category
+export function taxCategoryOf(rate: number, category?: unknown): TaxCategory | undefined {
+  if (rate > 0) return 'TAXABLE'
+  return category === 'NIL_RATED' || category === 'EXEMPT' || category === 'NON_GST' ? category : undefined
 }
 
 /** A rate edit must not revive an old exemption if the item later returns to 0%. */

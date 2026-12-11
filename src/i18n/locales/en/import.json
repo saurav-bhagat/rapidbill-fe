@@ -80,6 +80,7 @@
     "purchaseRate": "Purchase rate",
     "issueRate": "Selling price",
     "gstPercent": "GST %",
+    "taxCategory": "Tax type",
     "currentStock": "Current stock",
     "lowStockThreshold": "Low stock alert",
     "altUnit": "Also sold in (unit)",

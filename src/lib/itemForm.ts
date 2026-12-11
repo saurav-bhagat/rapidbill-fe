@@ -1,4 +1,4 @@
-import { taxCategoryOf, type TaxCategory } from './gstCompliance'
+import { taxCategoryOf } from './gstCompliance'
 import { ITEM_TEXT_LIMITS, textLimitErrors } from './inputLimits'
 import type { TFunction } from 'i18next'
 import { parseRupees, toRupees } from './money'
@@ -45,7 +45,12 @@ export const draftFromItem = (i: Item): ItemDraft => ({
 
 export interface ItemValidation { errors: ItemErrors; warnings: Msg[]; value?: ItemData }
 
-export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTaxCategory = false): ItemValidation {
+/** Older saved rates can be retained during an edit, but are not offered for new items. */
+export function itemGstRates(existing?: Pick<Item, 'gstPercent'>): number[] {
+  return existing && [12, 28].includes(existing.gstPercent) ? [...GST_SLABS, existing.gstPercent].sort((a, b) => a - b) : [...GST_SLABS]
+}
+
+export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTaxCategory = false, existing?: Pick<Item, 'gstPercent' | 'currentStock'>): ItemValidation {
   const errors: ItemErrors = {}
   const warnings: Msg[] = []
   for (const [key, max] of Object.entries(textLimitErrors({ ...d, code: d.code.trim().toUpperCase() }, ITEM_TEXT_LIMITS))) errors[key as keyof typeof ITEM_TEXT_LIMITS] = { key: 'form.err.tooLong', params: { max } }
@@ -61,7 +66,7 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTax
   const money = (key: 'mrp' | 'purchaseRate' | 'issueRate', required: boolean) => {
     if (d[key].trim() === '') { if (required) errors[key] = { key: 'form.err.required' }; return 0 }
     const p = parseRupees(d[key])
-    if (p === null || p < 0) { errors[key] = { key: 'form.err.amount' }; return 0 }
+    if (p === null || !Number.isSafeInteger(p) || p < 0 || p > 100_000_000_000) { errors[key] = { key: 'form.err.amount' }; return 0 }
     return p
   }
   const mrp = money('mrp', false)
@@ -69,14 +74,17 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTax
   const issueRate = money('issueRate', true)
 
   const gst = Number(d.gstPercent)
-  if (!d.gstPercent.trim() || !(GST_SLABS as readonly number[]).includes(gst)) errors.gstPercent = { key: 'form.err.gst' }
+  if (!d.gstPercent.trim() || !itemGstRates(existing).includes(gst)) errors.gstPercent = { key: 'form.err.gst' }
 
   if (requireTaxCategory && gst === 0 && !['NIL_RATED', 'EXEMPT', 'NON_GST'].includes(d.taxCategory ?? '')) errors.taxCategory = { key: 'form.err.taxCategory' }
 
   const stock = d.currentStock.trim() === '' ? 0 : Number(d.currentStock)
-  if (!Number.isFinite(stock) || stock < 0) errors.currentStock = { key: 'form.err.zeroOrMore' }
+  if (!Number.isFinite(stock) || (stock < 0 && (!existing || stock !== existing.currentStock))) errors.currentStock = { key: 'form.err.zeroOrMore' }
+  if (stock > 1_000_000_000 && stock !== existing?.currentStock) errors.currentStock = { key: 'form.err.tooLarge', params: { max: 1_000_000_000 } }
   const low = d.lowStockThreshold.trim() === '' ? 10 : Number(d.lowStockThreshold)
   if (!Number.isFinite(low) || low < 0) errors.lowStockThreshold = { key: 'form.err.zeroOrMore' }
+
+  if (low > 1_000_000_000) errors.lowStockThreshold = { key: 'form.err.tooLarge', params: { max: 1_000_000_000 } }
 
   const altUnits: AltUnit[] = []
   if (d.altUnits.length > MAX_ALT_UNITS) errors.altUnits = { key: 'form.err.altMany', params: { n: MAX_ALT_UNITS } }
@@ -85,7 +93,7 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTax
     const per = Number(a.per)
     if (!UNITS.includes(a.unit as Unit)) errors.altUnits = { key: 'form.err.altPick' }
     else if (seen.has(a.unit)) errors.altUnits = { key: 'form.err.altSame', params: { unit: a.unit } }
-    else if (a.per.trim() === '' || !Number.isFinite(per) || per <= 0 || per > 1_000_000) errors.altUnits = { key: 'form.err.altPer', params: { unit: a.unit } }
+    else if (a.per.trim() === '' || !Number.isFinite(per) || per < 0.0001 || per > 1_000_000) errors.altUnits = { key: 'form.err.altPer', params: { unit: a.unit } }
     else altUnits.push({ unit: a.unit as Unit, per: snapPer(per) })
     seen.add(a.unit)
   }
@@ -98,7 +106,7 @@ export function validateItemDraft(d: ItemDraft, takenCodes: string[], requireTax
     errors, warnings,
     value: {
       name, code, category: d.category.trim(), hsn: d.hsn, unit: (UNITS.includes(d.unit as Unit) ? d.unit : 'PCS') as Unit,
-      batchNo: d.batchNo.trim(), expiry: d.expiry, mrp, purchaseRate, issueRate, gstPercent: gst, taxCategory: taxCategoryOf(gst, d.taxCategory as TaxCategory),
+      batchNo: d.batchNo.trim(), expiry: d.expiry, mrp, purchaseRate, issueRate, gstPercent: gst, taxCategory: taxCategoryOf(gst, d.taxCategory),
       currentStock: roundQty(stock), lowStockThreshold: low, altUnits,
     },
   }

@@ -80,6 +80,7 @@
     "purchaseRate": "खरीद रेट",
     "issueRate": "इश्यू / बिक्री रेट",
     "gstPercent": "GST %",
+    "taxCategory": "कर प्रकार",
     "currentStock": "मौजूदा स्टॉक",
     "lowStockThreshold": "कम स्टॉक चेतावनी",
     "altUnit": "इसमें भी बिकता है (यूनिट)",
