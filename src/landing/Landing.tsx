@@ -5,6 +5,7 @@ import { go } from './nav'
 import { BillMock, DashboardMock, PhoneMock, StockMock } from './mocks'
 import faqData from './faq.json'
 import plansData from './plans.json'
+import { StoreBadges } from './StoreBadges'
 
 const start = () => go('/signup')
 const login = () => go('/login')
@@ -75,6 +76,10 @@ function Hero() {
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-medium text-ink-600">
             {['15 days free', 'No card needed', 'Help when you need it'].map((x) => <li key={x} className="flex items-center gap-1.5"><Check size={17} className="text-ok" strokeWidth={3} />{x}</li>)}
           </ul>
+          <div className="mt-6">
+            <p className="text-sm text-ink-600">Get the mobile app</p>
+            <StoreBadges />
+          </div>
         </div>
         <div className="relative pb-10 sm:pr-10">
           <DashboardMock />
@@ -330,6 +335,7 @@ function FinalCta() {
         <h2 className="text-[clamp(1.9rem,4vw,3rem)] font-medium leading-tight tracking-tight">Stop writing bills by hand.<br />Start today.</h2>
         <p className="mt-4 text-lg text-white">Free for 15 days. No card needed.</p>
         <div className="mt-8"><Cta light big>Start Free</Cta></div>
+        <div className="mt-5"><StoreBadges centered /></div>
       </div>
     </section>
   )

@@ -22,11 +22,14 @@ describe('invoice column layout', () => {
     const total = (l.widths[11] / 100) * page // "16,815.00" is 9 characters
     expect(total).toBeGreaterThan(9 * l.font * 0.6)
   })
-  it('uses the full size text when there is room (few columns)', () => {
+  it('keeps full-size text and brings quantity closer to short descriptions', () => {
     const few = [col('#', ['1']), col('Description', ['Rice'], { grow: true }), col('Qty', ['2']), col('Rate', ['50.00']), col('Total', ['100.00'])]
     const l = layoutColumns(few, 'A4')
     expect(l.font).toBe(11)
-    expect(l.widths[1]).toBeGreaterThan(60)
+    expect(l.widths[1]).toBeCloseTo(45)
+    expect(l.widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5)
+    expect(l.widths[0]).toBeLessThan(4)
+    expect(l.widths[0] + l.widths[1] + l.widths[2]).toBeLessThan(65)
     expect(l.tight).toBe(false)
   })
   it('makes the text smaller before it squeezes the description', () => {

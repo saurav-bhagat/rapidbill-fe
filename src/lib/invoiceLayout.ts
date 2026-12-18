@@ -1,15 +1,15 @@
 /**
  * Column widths for the items table of an invoice.
  *
- * Numbers, codes and HSN must never be cut in two ("14,250.0" / "0"), so every such column gets exactly the width its longest
- * value needs. The description takes everything that is left and wraps onto as many lines as it needs. If the description
+ * Numbers, codes and HSN must never be cut in two ("14,250.0" / "0"), so every such column gets at least the width its longest
+ * value needs. The description uses up to 45% of the row; spare space is shared by the other data columns. If the description
  * would get less than a third of the row (many optional columns turned on), the text is made a little smaller first.
  * The same rules are in the web app's `src/lib/invoiceLayout.ts`.
  */
 export interface ColSpec {
   head: string
   cells: string[]
-  /** The description: takes the rest of the row and wraps. */
+  /** The description: grows up to 45% of the row and wraps. */
   grow?: boolean
   /** May wrap inside its own width (batch / expiry, unit). */
   wrap?: boolean
@@ -24,6 +24,7 @@ const CHAR = 0.62
 /** Cell padding and border, in px. */
 const CHROME = 10
 const DESC_MIN = 0.3
+const DESC_MAX = 0.45
 /** A wrapping column is never asked to be wider than this many characters. */
 const WRAP_CHARS = 9
 
@@ -49,7 +50,14 @@ export function layoutColumns(cols: ColSpec[], paper: PaperSize): Layout {
   for (const font of FONTS[paper]) {
     const px = cols.map((c) => (c.grow ? 0 : need(c, font)))
     const rest = page - px.reduce((a, b) => a + b, 0)
-    const widths = px.map((p, i) => (cols[i].grow ? (rest / page) * 100 : (p / page) * 100))
+    const description = Math.min(rest, page * DESC_MAX)
+    // Keep the first (row-number) column compact. Only distribute surplus after every value fits.
+    const flexible = px.reduce((sum, width, i) => sum + (i > 0 ? width : 0), 0)
+    if (flexible > 0 && rest > description) {
+      const extra = rest - description
+      for (let i = 1; i < px.length; i++) px[i] += extra * px[i] / flexible
+    }
+    const widths = px.map((p, i) => (cols[i].grow ? (description / page) * 100 : (p / page) * 100))
     last = { widths, font, tight: false }
     if (rest / page >= DESC_MIN) return last
   }

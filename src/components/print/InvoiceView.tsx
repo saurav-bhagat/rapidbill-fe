@@ -1,3 +1,6 @@
+import '@fontsource/ibm-plex-sans/700.css'
+import '@fontsource/ibm-plex-mono/700.css'
+import '@fontsource/noto-sans-devanagari/devanagari-700.css'
 import { sellerForDocument, documentPos } from '@/lib/gstCompliance'
 import type React from 'react'
 import { Fragment, useMemo } from 'react'
@@ -115,7 +118,7 @@ export function InvoiceView({ voucher: v, settings: currentSettings, paper, shee
         <thead>
           <tr className="bg-neutral-100">{cols.map((c) => <th key={c.key} className={`${th} ${c.right ? 'text-right' : ''}`}>{c.head}</th>)}</tr>
         </thead>
-        <tbody>
+        <tbody className="font-bold">
           {v.lines.map((l, i) => (
             <tr key={i} style={{ breakInside: 'avoid' }}>
               {cols.map((c) => <td key={c.key} className={`${td} ${c.right ? n : c.mono ? 'font-mono' : ''} ${c.grow || c.wrap || layout.tight ? '' : 'whitespace-nowrap [overflow-wrap:normal]'}`}>{c.cell(l, i)}</td>)}

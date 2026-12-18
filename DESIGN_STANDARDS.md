@@ -69,6 +69,8 @@ Account pages also need a signed-in browser check against the configured API; de
 
 ## Invoice settings preview
 
+Only the line-item rows of printed A4/A5 invoices and challans use bold (700) text. Preserve the existing text weights for headings, business/customer details, totals, amount in words and footer. Give numeric columns enough space for their longest value, cap the description at 45% when space allows, and distribute surplus across the other data columns while keeping row numbers compact. Preserve the existing 30% description minimum and dense-table fallback. Apply the same width rules on web and app; do not change bill content, calculations, paper sizes or margins.
+
 Keep print controls together under Invoice & Print. On desktop, use grouped settings on the left and a sticky live preview on the right; below the desktop breakpoint, provide a Settings/Preview switch. Use shared soft blue surfaces and controls around the unmodified black-on-white print document.
 
 Render draft settings through the actual `InvoiceView`, with clearly labelled fictional customer/items and no record creation, invoice-number allocation or stock changes. Reuse existing calculation helpers for sample totals. Keep A4/A5 proportions, contain zoom scrolling inside the preview, and load the selected print language independently of the screen language. Save and Discard retain the existing settings persistence flow. Explain that saved print preferences also affect reprints, and keep preview fixtures free of service calls.
